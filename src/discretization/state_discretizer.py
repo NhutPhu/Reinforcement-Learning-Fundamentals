@@ -6,21 +6,21 @@ from typing import Any
 
 import numpy as np
 
-# Cấu hình mặc định cho từng môi trường.
-# low/high: khoảng giá trị dùng để chia bins (giá trị ngoài khoảng bị clip).
-# bins: số bins cho từng chiều của state.
+# Cấu hình mặc định cho từng môi trường (chọn từ benchmark mục 7 notebook 03).
+# action_repeat: số lần giữ action khuyến nghị khi thu thập dữ liệu (xem
+#   collect_with_action_repeat trong benchmark.py); không ảnh hưởng tới StateDiscretizer.
 DEFAULT_CONFIGS: dict[str, dict[str, Any]] = {
     "CartPole-v1": {
-        # (vị trí xe, vận tốc xe, góc thanh, vận tốc góc)
-        "low": (-2.4, -3.0, -0.2095, -3.5),
-        "high": (2.4, 3.0, 0.2095, 3.5),
-        "bins": (6, 6, 12, 12),  # 5184 states
+        "low": (-1.0, -2.0, -0.2095, -2.5),
+        "high": (1.0, 2.0, 0.2095, 2.5),
+        "bins": (1, 4, 10, 10),  # cấu hình E: 400 states, P ~ 2.56 MB
+        "action_repeat": 1,
     },
     "MountainCar-v0": {
-        # (vị trí xe, vận tốc xe)
         "low": (-1.2, -0.07),
         "high": (0.6, 0.07),
-        "bins": (18, 14),  # 252 states
+        "bins": (18, 14),  # 252 states, P ~ 1.52 MB
+        "action_repeat": 15,  # k = 1 không thu được transition terminated nào
     },
 }
 
@@ -42,12 +42,14 @@ class StateDiscretizer:
     ) -> None:
         low_arr = np.asarray(low, dtype=np.float64)
         high_arr = np.asarray(high, dtype=np.float64)
-        bins_arr = np.asarray(bins, dtype=np.int64)
+        bins_arr = self._validate_bins(bins)
 
         if not (low_arr.shape == high_arr.shape == bins_arr.shape):
             raise ValueError("low, high and bins must have the same length.")
         if low_arr.ndim != 1 or low_arr.size == 0:
             raise ValueError("low, high and bins must be non-empty 1-D sequences.")
+        if not (np.all(np.isfinite(low_arr)) and np.all(np.isfinite(high_arr))):
+            raise ValueError("low and high must contain only finite values (no NaN or inf).")
         if np.any(high_arr <= low_arr):
             raise ValueError("Each high value must be greater than its low value.")
         if np.any(bins_arr < 1):
@@ -59,6 +61,20 @@ class StateDiscretizer:
         self.n_dims = int(low_arr.size)
         self.n_states = int(np.prod(bins_arr))
         self._bin_width = (high_arr - low_arr) / bins_arr
+
+    @staticmethod
+    def _validate_bins(bins: Any) -> np.ndarray:
+        """Return ``bins`` as an int64 array; reject float and bool elements."""
+        try:
+            items = list(bins)
+        except TypeError as exc:
+            raise TypeError("bins must be a sequence of integers.") from exc
+        for b in items:
+            if isinstance(b, (bool, np.bool_)) or not isinstance(b, (int, np.integer)):
+                raise ValueError(
+                    f"bins must contain only integers (not float or bool), got {b!r}."
+                )
+        return np.asarray(items, dtype=np.int64)
 
     @classmethod
     def from_env_name(
@@ -82,8 +98,12 @@ class StateDiscretizer:
             raise ValueError(
                 f"Expected state of shape ({self.n_dims},), got {state_arr.shape}."
             )
-        idx = np.floor((state_arr - self.low) / self._bin_width).astype(np.int64)
-        idx = np.clip(idx, 0, self.bins - 1)
+        if np.any(np.isnan(state_arr)):
+            raise ValueError("state must not contain NaN.")
+        # Clip trên giá trị float trước khi ép int64 để tránh overflow với
+        # giá trị rất lớn hoặc +-inf.
+        idx = np.floor((state_arr - self.low) / self._bin_width)
+        idx = np.clip(idx, 0, self.bins - 1).astype(np.int64)
         return tuple(int(i) for i in idx)
 
     def discretize(self, state: np.ndarray) -> int:
