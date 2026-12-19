@@ -1,4 +1,4 @@
-gymnasium[classic-control][classic-control]
+gymnasium[classic-control]
 numpy
 matplotlib
 jupyter
