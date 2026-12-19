@@ -155,6 +155,8 @@ def compute_q_values(
         raise ValueError(
             f"V must have shape {(Pc_arr.shape[0],)}, got {V_arr.shape}."
         )
+    if not (np.all(np.isfinite(V_arr)) and np.all(np.isfinite(R_arr)) and np.all(np.isfinite(Pc_arr))):
+        raise ValueError("V, R, and P_continue must contain only finite values.")
 
     return R_arr + float(gamma) * (Pc_arr @ V_arr)
 
