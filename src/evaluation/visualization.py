@@ -60,9 +60,15 @@ def _sem(result: Mapping[str, Any], values_key: str, std_key: str | None) -> flo
         if values.size <= 1:
             return 0.0
         return float(np.std(values, ddof=1) / np.sqrt(values.size))
-    if std_key is not None and std_key in result and result.get("n_episodes"):
-        return float(result[std_key]) / float(np.sqrt(int(result["n_episodes"])))
-    return 0.0
+    if std_key is not None and std_key in result:
+        n_episodes = int(result.get("n_episodes") or 0)
+        if n_episodes > 1:
+            # std_* from evaluate_policy is the population std (ddof=0);
+            # SEM needs the sample std (ddof=1): pop_std/sqrt(n-1) == sample_std/sqrt(n).
+            return float(result[std_key]) / float(np.sqrt(n_episodes - 1))
+        if n_episodes == 1:
+            return 0.0
+    raise ValueError("Cannot compute SEM without per-episode values or a positive episode count.")
 
 
 def plot_comparison(

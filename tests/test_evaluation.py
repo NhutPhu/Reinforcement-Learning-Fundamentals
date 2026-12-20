@@ -22,6 +22,7 @@ from src.evaluation.metrics import (
     make_discrete_policy,
 )
 from src.evaluation.visualization import (
+    _sem,
     format_comparison_table,
     moving_average,
     plot_comparison,
@@ -91,6 +92,24 @@ def test_evaluate_env_without_spec() -> None:
     assert result["success_rate"] == 1.0
 
 
+def test_sem_summary_fallback() -> None:
+    # Rewards [0, 2]: population std = 1, so SEM from raw values (ddof=1) is 1,
+    # and the summary-only fallback must convert population std the same way.
+    assert _sem({"episode_rewards": [0.0, 2.0]}, "episode_rewards", "std_reward") == 1.0
+    assert _sem(
+        {"mean_reward": 1.0, "std_reward": 1.0, "n_episodes": 2},
+        "episode_rewards",
+        "std_reward",
+    ) == 1.0
+    # Missing per-episode values and episode count must not silently drop error bars.
+    try:
+        plot_comparison({"A": {"mean_reward": 1.0, "std_reward": 1.0}}, metric="mean_reward")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("plot_comparison without SEM data must raise ValueError")
+
+
 def test_compare_and_visualization_helpers() -> None:
     env = create_env("CartPole-v1")
     try:
@@ -136,6 +155,7 @@ def main() -> None:
     test_evaluate_callable_policy()
     test_evaluate_discrete_policy_mountaincar()
     test_evaluate_env_without_spec()
+    test_sem_summary_fallback()
     test_compare_and_visualization_helpers()
     print("All M06 evaluation self-checks PASSED!")
 
