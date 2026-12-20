@@ -83,8 +83,9 @@ def evaluate_policy(
             raise ValueError("evaluating a policy array requires a discretizer (M03).")
         policy_fn = make_discrete_policy(policy, discretizer)
 
-    env_id = env.spec.id if getattr(env, "spec", None) is not None else None
-    max_steps = env.spec.max_episode_steps if env.spec is not None else None
+    spec = getattr(env, "spec", None)
+    env_id = spec.id if spec is not None else None
+    max_steps = spec.max_episode_steps if spec is not None else None
 
     episode_rewards: list[float] = []
     episode_lengths: list[int] = []

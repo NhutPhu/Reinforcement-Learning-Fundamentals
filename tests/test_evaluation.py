@@ -27,6 +27,7 @@ from src.evaluation.visualization import (
     plot_comparison,
     plot_convergence,
     plot_learning_curves,
+    plot_results,
 )
 
 
@@ -77,6 +78,19 @@ def test_evaluate_discrete_policy_mountaincar() -> None:
     assert all(length <= 200 for length in result["episode_lengths"])
 
 
+def test_evaluate_env_without_spec() -> None:
+    class _NoSpecEnv:
+        def reset(self, seed=None):
+            return np.zeros(2), {}
+
+        def step(self, action):
+            return np.zeros(2), 1.0, True, False, {}
+
+    result = evaluate_policy(_NoSpecEnv(), lambda s: 0, n_episodes=2)
+    assert result["mean_reward"] == 1.0
+    assert result["success_rate"] == 1.0
+
+
 def test_compare_and_visualization_helpers() -> None:
     env = create_env("CartPole-v1")
     try:
@@ -107,6 +121,13 @@ def test_compare_and_visualization_helpers() -> None:
     assert plot_comparison({"A": result}, metric="mean_reward") is not None
     assert plot_comparison({"A": result}, metric="success_rate") is not None
     assert plot_convergence({"VI": [1.0, 0.1, 0.01]}, theta=1e-3) is not None
+    assert plot_results("comparison", {"A": result}, metric="mean_reward") is not None
+    try:
+        plot_results("khong_co", {})
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("plot_results with unknown kind must raise ValueError")
 
 
 def main() -> None:
@@ -114,6 +135,7 @@ def main() -> None:
     test_policy_array_requires_discretizer()
     test_evaluate_callable_policy()
     test_evaluate_discrete_policy_mountaincar()
+    test_evaluate_env_without_spec()
     test_compare_and_visualization_helpers()
     print("All M06 evaluation self-checks PASSED!")
 
