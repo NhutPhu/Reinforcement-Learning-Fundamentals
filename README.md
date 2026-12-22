@@ -65,6 +65,12 @@ pip install -r requirements.txt
 | `CartPole-v1` | `(1, 4, 10, 10)` (`400`) | `25.22 ± 14.12` / `0%` | `307.30 ± 77.87` / `10%` / `1.376` | `307.30 ± 77.87` / `10%` / `8` (`8.043` sweeps PE) | `100%` |
 | `MountainCar-v0` | `(18, 14)` (`252`) | `-200.00 ± 0.00` / `0%` | `-157.53 ± 35.38` / `76%` / `634` | `-157.53 ± 35.38` / `76%` / `4` (`2.600` sweeps PE) | `100%` |
 
+### Minh họa Policy chạy thực tế (`Random` vs `Value Iteration` vs `Policy Iteration`, `seed = 45`)
+
+![CartPole-v1 Policy Comparison](results/figures/demo_cartpole_policy.gif)
+
+![MountainCar-v0 Policy Comparison](results/figures/demo_mountaincar_policy.gif)
+
 ## Tài liệu tham khảo nội bộ
 
 - [DEFINE.md](DEFINE.md)

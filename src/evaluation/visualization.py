@@ -154,7 +154,7 @@ _TABLE_COLUMNS = [
 
 def _format_value(value: Any) -> str:
     if value is None:
-        return "—"
+        return "-"
     if isinstance(value, bool):
         return str(value)
     if isinstance(value, (int, np.integer)):

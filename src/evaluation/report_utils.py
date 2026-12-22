@@ -8,14 +8,16 @@ rendering neatly in plain terminal consoles.
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 import json
 from pathlib import Path
 from typing import Any
 
+import gymnasium as gym
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 import numpy as np
+from PIL import Image as PILImage, ImageDraw, ImageFont
 
 
 def _in_ipython() -> bool:
@@ -31,7 +33,7 @@ def _in_ipython() -> bool:
 
 def _stringify(value: Any, float_digits: int | None = None) -> str:
     if value is None:
-        return "—"
+        return "-"
     if isinstance(value, (bool, np.bool_)):
         return str(bool(value))
     if isinstance(value, (int, np.integer)):
@@ -214,7 +216,7 @@ def show_figure(
         if caption:
             display(Markdown(f"*{caption}*"))
     else:
-        note = f" — {caption}" if caption else ""
+        note = f": {caption}" if caption else ""
         print(f"[Figure] {img_path}{note}")
 
 
@@ -356,6 +358,163 @@ def plot_dp_value_and_policy(
     return fig
 
 
+def _load_font(size: int = 13) -> Any:
+    """Load a crisp TrueType font if available, falling back to Pillow default."""
+    for candidate in (
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "DejaVuSans-Bold.ttf",
+    ):
+        try:
+            return ImageFont.truetype(candidate, size=size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def record_policy_comparison_gif(
+    env_name: str,
+    policies: Mapping[str, Callable[[np.ndarray], int] | None],
+    output_path: str | Path,
+    *,
+    seed: int = 45,
+    max_steps: int | None = None,
+    stride: int = 2,
+    fps: int = 25,
+    panel_width: int = 320,
+) -> dict[str, dict[str, Any]]:
+    """Record a side-by-side animated GIF comparing multiple policies on one seed.
+
+    Pass ``None`` as a policy callable to use a seeded random action sampler
+    (``env.action_space.sample``). Returns per-policy episode summary stats.
+    """
+    if not policies:
+        raise ValueError("policies must be non-empty.")
+    if stride <= 0 or fps <= 0 or panel_width <= 0:
+        raise ValueError("stride, fps, and panel_width must be positive integers.")
+
+    names = list(policies.keys())
+    envs = [gym.make(env_name, render_mode="rgb_array") for _ in names]
+    try:
+        states: list[np.ndarray] = []
+        raw_frames: list[np.ndarray] = []
+        done: list[bool] = [False] * len(names)
+        statuses: list[str] = ["RUNNING"] * len(names)
+        steps_list: list[int] = [0] * len(names)
+        rewards_list: list[float] = [0.0] * len(names)
+        limit = max_steps or (envs[0].spec.max_episode_steps if envs[0].spec else 500)
+
+        for i, env in enumerate(envs):
+            env.action_space.seed(seed)
+            obs, _ = env.reset(seed=seed)
+            states.append(obs)
+            frame = env.render()
+            if frame is None:
+                raise RuntimeError(f"Environment {env_name!r} returned no RGB frame.")
+            raw_frames.append(np.asarray(frame, dtype=np.uint8))
+
+        orig_h, orig_w = raw_frames[0].shape[:2]
+        panel_h = max(1, int(round(orig_h * (panel_width / orig_w))))
+        header_h = 46
+        gap = 4
+        canvas_w = len(names) * panel_width + (len(names) - 1) * gap
+        canvas_h = header_h + panel_h
+        font_title = _load_font(13)
+        font_meta = _load_font(12)
+
+        def _compose_frame() -> PILImage.Image:
+            canvas = PILImage.new("RGB", (canvas_w, canvas_h), color=(24, 28, 36))
+            draw = ImageDraw.Draw(canvas)
+            for idx, name in enumerate(names):
+                x0 = idx * (panel_width + gap)
+                status = statuses[idx]
+                if status == "SUCCESS":
+                    badge_color = (44, 160, 44)
+                elif status in ("FALL", "TIMEOUT"):
+                    badge_color = (214, 39, 40)
+                else:
+                    badge_color = (56, 132, 214)
+
+                # Header bar
+                draw.rectangle([x0, 0, x0 + panel_width - 1, header_h - 1], fill=(32, 37, 48))
+                draw.text((x0 + 8, 5), name, fill=(245, 247, 250), font=font_title)
+                meta = f"Step {steps_list[idx]:>3d} | R={rewards_list[idx]:.0f}"
+                draw.text((x0 + 8, 25), meta, fill=(195, 204, 218), font=font_meta)
+
+                # Status badge on right
+                badge_w = 74
+                bx0 = x0 + panel_width - badge_w - 6
+                draw.rectangle([bx0, 10, x0 + panel_width - 6, 34], fill=badge_color)
+                draw.text((bx0 + 7, 15), status, fill=(255, 255, 255), font=font_meta)
+
+                # Resized env frame
+                panel_img = PILImage.fromarray(raw_frames[idx]).resize(
+                    (panel_width, panel_h), PILImage.Resampling.BILINEAR
+                )
+                canvas.paste(panel_img, (x0, header_h))
+            return canvas
+
+        gif_frames: list[PILImage.Image] = [_compose_frame()]
+
+        for step_idx in range(1, limit + 1):
+            if all(done):
+                break
+            for i, (name, env) in enumerate(zip(names, envs)):
+                if done[i]:
+                    continue
+                pol = policies[name]
+                action = int(env.action_space.sample()) if pol is None else int(pol(states[i]))
+                obs, reward, terminated, truncated, _ = env.step(action)
+                states[i] = obs
+                steps_list[i] += 1
+                rewards_list[i] += float(reward)
+                frame = env.render()
+                if frame is not None:
+                    raw_frames[i] = np.asarray(frame, dtype=np.uint8)
+                if terminated or truncated:
+                    done[i] = True
+                    if env_name == "CartPole-v1":
+                        statuses[i] = "SUCCESS" if truncated else "FALL"
+                    else:
+                        statuses[i] = "SUCCESS" if terminated else "TIMEOUT"
+
+            if step_idx % stride == 0 or all(done):
+                gif_frames.append(_compose_frame())
+
+        out = Path(output_path)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        frame_ms = max(20, int(round(1000 / fps)))
+        durations = [frame_ms] * len(gif_frames)
+        durations[-1] = 1500  # pause briefly on final frame before looping
+
+        pal_frames = [
+            f.quantize(colors=128, method=PILImage.Quantize.MEDIANCUT)
+            for f in gif_frames
+        ]
+        pal_frames[0].save(
+            out,
+            save_all=True,
+            append_images=pal_frames[1:],
+            duration=durations,
+            loop=0,
+            optimize=True,
+        )
+    finally:
+        for env in envs:
+            env.close()
+
+    return {
+        name: {
+            "steps": steps_list[i],
+            "reward": rewards_list[i],
+            "status": statuses[i],
+            "seed": seed,
+            "frames": len(gif_frames),
+        }
+        for i, name in enumerate(names)
+    }
+
+
 __all__ = [
     "fmt_mean_std",
     "format_console_table",
@@ -363,6 +522,7 @@ __all__ = [
     "load_benchmark_summary",
     "plot_dp_value_and_policy",
     "plot_e04_sample_convergence",
+    "record_policy_comparison_gif",
     "show_figure",
     "show_kv",
     "show_section",
