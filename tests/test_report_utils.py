@@ -17,6 +17,7 @@ from src.evaluation.report_utils import (
     format_markdown_table,
     load_benchmark_summary,
     plot_e04_sample_convergence,
+    record_policy_comparison_gif,
     show_kv,
     show_section,
     show_table,
@@ -58,3 +59,21 @@ def test_plot_e04_helper() -> None:
     fig = plot_e04_sample_convergence(survey)
     assert fig is not None
     plt.close(fig)
+
+
+def test_record_policy_comparison_gif(tmp_path: Path) -> None:
+    out_gif = tmp_path / "cartpole_test.gif"
+    summary = record_policy_comparison_gif(
+        "CartPole-v1",
+        {"Random": None, "AlwaysRight": lambda s: 1},
+        out_gif,
+        seed=42,
+        max_steps=15,
+        stride=3,
+        fps=10,
+        panel_width=160,
+    )
+    assert out_gif.is_file() and out_gif.stat().st_size > 500
+    assert set(summary.keys()) == {"Random", "AlwaysRight"}
+    assert summary["Random"]["steps"] >= 1
+    assert summary["AlwaysRight"]["steps"] >= 1
