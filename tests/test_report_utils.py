@@ -17,6 +17,8 @@ from src.evaluation.report_utils import (
     format_markdown_table,
     load_benchmark_summary,
     plot_e04_sample_convergence,
+    plot_env_observation_spaces,
+    plot_observation_bounds,
     record_policy_comparison_gif,
     show_kv,
     show_section,
@@ -59,6 +61,35 @@ def test_plot_e04_helper() -> None:
     fig = plot_e04_sample_convergence(survey)
     assert fig is not None
     plt.close(fig)
+
+
+def test_plot_observation_bounds_helper() -> None:
+    rng = np.random.default_rng(0)
+    samples = {
+        "CartPole-v1": rng.normal(scale=[0.5, 1.0, 0.1, 1.0], size=(200, 4)),
+        "MountainCar-v0": np.column_stack([rng.uniform(-1.1, 0.5, 200), rng.uniform(-0.06, 0.06, 200)]),
+    }
+    infos = {
+        "CartPole-v1": {
+            "observation_low": np.array([-4.8, -np.inf, -0.4189, -np.inf]),
+            "observation_high": np.array([4.8, np.inf, 0.4189, np.inf]),
+        },
+        "MountainCar-v0": {
+            "observation_low": np.array([-1.2, -0.07]),
+            "observation_high": np.array([0.6, 0.07]),
+        },
+    }
+    specs = {
+        "CartPole-v1": {"low": (-1.0, -2.0, -0.2095, -2.5), "high": (1.0, 2.0, 0.2095, 2.5), "bins": (1, 4, 10, 10)},
+        "MountainCar-v0": {"low": (-1.2, -0.07), "high": (0.6, 0.07), "bins": (18, 14)},
+    }
+    fig = plot_observation_bounds(samples, infos, specs)
+    assert fig is not None
+    plt.close(fig)
+
+    fig_m01 = plot_env_observation_spaces(infos)
+    assert fig_m01 is not None
+    plt.close(fig_m01)
 
 
 def test_record_policy_comparison_gif(tmp_path: Path) -> None:

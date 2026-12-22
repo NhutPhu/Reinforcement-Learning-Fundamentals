@@ -253,6 +253,260 @@ def load_benchmark_summary(
     }
 
 
+def plot_env_observation_spaces(
+    env_infos: Mapping[str, Mapping[str, Any]],
+    *,
+    figsize: tuple[float, float] = (12.2, 5.4),
+) -> Any:
+    """Plot a clean schematic comparing Observation Space [low, high] and termination bounds."""
+    from matplotlib.patches import FancyBboxPatch, Patch
+
+    fig, axes = plt.subplots(
+        2, 1, figsize=figsize, gridspec_kw={"height_ratios": [4.2, 2.3], "hspace": 0.42}
+    )
+
+    color_obs = "#b8d8f0"
+    color_obs_edge = "#5b9bd5"
+    color_safe = "#2a9d8f"
+    color_term = "#e63946"
+    color_goal = "#2b9348"
+    color_inf = "#e9ecef"
+    color_inf_edge = "#8d99ae"
+
+    def _draw_rounded_bar(ax: Any, x0: float, x1: float, y: float, h: float, fc: str, ec: str, lw: float = 1.2, alpha: float = 1.0, ls: str = "-") -> None:
+        patch = FancyBboxPatch(
+            (x0, y - h / 2),
+            x1 - x0,
+            h,
+            boxstyle="round,pad=0.0,rounding_size=0.015",
+            facecolor=fc,
+            edgecolor=ec,
+            linewidth=lw,
+            linestyle=ls,
+            alpha=alpha,
+            zorder=2,
+        )
+        ax.add_patch(patch)
+
+    # --- Top panel: CartPole-v1 (4 dimensions on normalized [-1, 1] canvas) ---
+    ax0 = axes[0]
+    cp_info = env_infos["CartPole-v1"]
+    cp_rows = [
+        ("Vị trí xe ($x$)", float(cp_info["observation_low"][0]), float(cp_info["observation_high"][0]), 2.4, "m"),
+        (r"Vận tốc xe ($\dot{x}$)", float(cp_info["observation_low"][1]), float(cp_info["observation_high"][1]), None, ""),
+        (r"Góc thanh ($\theta$)", float(cp_info["observation_low"][2]), float(cp_info["observation_high"][2]), 0.2095, "rad"),
+        (r"Vận tốc góc ($\dot{\theta}$)", float(cp_info["observation_low"][3]), float(cp_info["observation_high"][3]), None, ""),
+    ]
+
+    ax0.set_xlim(-1.26, 1.26)
+    ax0.set_ylim(-0.65, 3.65)
+    ax0.set_yticks([3, 2, 1, 0])
+    ax0.set_yticklabels([r[0] for r in cp_rows], fontsize=10.0)
+    ax0.set_xticks([])
+    for spine in ("top", "right", "bottom"):
+        ax0.spines[spine].set_visible(False)
+    ax0.spines["left"].set_color("#ced4da")
+    ax0.tick_params(axis="y", length=0, pad=8)
+    ax0.axvline(0.0, color="#adb5bd", ls=":", lw=1.0, zorder=1)
+
+    for idx, (_label, lo, hi, term, unit) in enumerate(cp_rows):
+        y = 3 - idx
+        if np.isfinite(lo) and np.isfinite(hi):
+            _draw_rounded_bar(ax0, -0.95, 0.95, y, 0.44, color_obs, color_obs_edge, lw=1.2)
+            ax0.text(-0.98, y, f"{lo:.4g}", ha="right", va="center", fontsize=8.8, color="#334e68")
+            ax0.text(0.98, y, f"+{hi:.4g}", ha="left", va="center", fontsize=8.8, color="#334e68")
+            if term is not None:
+                ratio = 0.95 * (term / hi)
+                _draw_rounded_bar(ax0, -ratio, ratio, y, 0.44, color_safe, "#1f7a6f", lw=1.3, alpha=0.88)
+                for sign in (-1, 1):
+                    ax0.plot([sign * ratio, sign * ratio], [y - 0.30, y + 0.30], color=color_term, lw=2.0, zorder=4)
+                extra = " (±12°)" if unit == "rad" else ""
+                ax0.text(
+                    0.0,
+                    y,
+                    f"Vùng an toàn: [{-term:g}, +{term:g}]{extra}",
+                    ha="center",
+                    va="center",
+                    fontsize=8.6,
+                    color="white",
+                    fontweight="bold",
+                    zorder=5,
+                )
+        else:
+            _draw_rounded_bar(ax0, -0.88, 0.88, y, 0.40, color_inf, color_inf_edge, lw=1.1, ls="--")
+            ax0.annotate("", xy=(-1.04, y), xytext=(-0.86, y), arrowprops=dict(arrowstyle="-|>", color=color_inf_edge, lw=1.6))
+            ax0.annotate("", xy=(1.04, y), xytext=(0.86, y), arrowprops=dict(arrowstyle="-|>", color=color_inf_edge, lw=1.6))
+            ax0.text(-1.07, y, r"$-\infty$", ha="right", va="center", fontsize=10.5, color="#495057", fontweight="bold")
+            ax0.text(1.07, y, r"$+\infty$", ha="left", va="center", fontsize=10.5, color="#495057", fontweight="bold")
+            ax0.text(0.0, y, "Không bị chặn trong Gymnasium", ha="center", va="center", fontsize=8.6, color="#495057", style="italic", zorder=5)
+
+    ax0.set_title("CartPole-v1: 2 chiều bị chặn (ngưỡng kết thúc hẹp bằng 1/2 biên), 2 chiều vận tốc vô hạn", fontsize=10.3, fontweight="bold", loc="left", pad=8, color="#1d3557")
+
+    # --- Bottom panel: MountainCar-v0 (2 dimensions) ---
+    ax1 = axes[1]
+    mc_info = env_infos["MountainCar-v0"]
+    mc_rows = [
+        ("Vị trí xe ($x$)", float(mc_info["observation_low"][0]), float(mc_info["observation_high"][0]), 0.5),
+        ("Vận tốc xe ($v$)", float(mc_info["observation_low"][1]), float(mc_info["observation_high"][1]), None),
+    ]
+
+    ax1.set_xlim(-1.26, 1.26)
+    ax1.set_ylim(-0.65, 1.65)
+    ax1.set_yticks([1, 0])
+    ax1.set_yticklabels([r[0] for r in mc_rows], fontsize=10.0)
+    ax1.set_xticks([])
+    for spine in ("top", "right", "bottom"):
+        ax1.spines[spine].set_visible(False)
+    ax1.spines["left"].set_color("#ced4da")
+    ax1.tick_params(axis="y", length=0, pad=8)
+
+    for idx, (_label, lo, hi, goal) in enumerate(mc_rows):
+        y = 1 - idx
+        _draw_rounded_bar(ax1, -0.95, 0.95, y, 0.46, color_obs, color_obs_edge, lw=1.2)
+        ax1.text(-0.98, y, f"{lo:g}", ha="right", va="center", fontsize=8.8, color="#334e68")
+        ax1.text(0.98, y, f"+{hi:g}", ha="left", va="center", fontsize=8.8, color="#334e68")
+        if goal is not None:
+            # Map [lo, hi] -> [-0.95, 0.95]
+            gx = -0.95 + 1.90 * (goal - lo) / (hi - lo)
+            _draw_rounded_bar(ax1, gx, 0.95, y, 0.46, color_goal, "#1b6b33", lw=1.3, alpha=0.9)
+            ax1.plot([gx, gx], [y - 0.30, y + 0.30], color="#1b6b33", lw=2.0, zorder=4)
+            ax1.text(gx - 0.03, y + 0.31, f"Đích x ≥ {goal:g}", ha="right", va="bottom", fontsize=8.4, color="#1b6b33", fontweight="bold")
+            ax1.text((-0.95 + gx) / 2, y, f"Vùng di chuyển [{lo:g}, {goal:g})", ha="center", va="center", fontsize=8.5, color="#1d3557", zorder=5)
+        else:
+            ax1.axvline(0.0, color="#adb5bd", ls=":", lw=1.0, zorder=1)
+            ax1.text(0.0, y, f"Biên vận tốc hữu hạn [{lo:g}, +{hi:g}]", ha="center", va="center", fontsize=8.5, color="#1d3557", zorder=5)
+
+    ax1.set_title("MountainCar-v0: Cả 2 chiều đều có biên vật lý hữu hạn chặt", fontsize=10.3, fontweight="bold", loc="left", pad=8, color="#1d3557")
+
+    legend_handles = [
+        Patch(facecolor=color_obs, edgecolor=color_obs_edge, label="Observation Space [low, high]"),
+        Patch(facecolor=color_safe, edgecolor="#1f7a6f", label="Vùng an toàn (trước ngưỡng kết thúc)"),
+        Patch(facecolor=color_goal, edgecolor="#1b6b33", label="Vùng đích (MountainCar)"),
+        Patch(facecolor=color_inf, edgecolor=color_inf_edge, linestyle="--", label="Không giới hạn (±∞)"),
+    ]
+    fig.legend(
+        handles=legend_handles,
+        loc="lower center",
+        ncol=4,
+        frameon=False,
+        fontsize=8.8,
+        bbox_to_anchor=(0.5, -0.02),
+    )
+    fig.suptitle(
+        "Giới hạn Observation Space (low, high) và ngưỡng kết thúc vật lý",
+        fontsize=12.0,
+        fontweight="bold",
+        y=0.98,
+        color="#0b132b",
+    )
+    fig.subplots_adjust(left=0.17, right=0.93, top=0.88, bottom=0.11, hspace=0.45)
+    return fig
+
+
+def plot_observation_bounds(
+    samples_by_env: Mapping[str, np.ndarray],
+    env_infos: Mapping[str, Mapping[str, Any]],
+    specs: Mapping[str, Mapping[str, Any]],
+    *,
+    figsize: tuple[float, float] = (13.5, 6.6),
+) -> Any:
+    """Plot empirical state distributions with Gymnasium limits and chosen [low, high] bounds."""
+    fig, axes = plt.subplots(2, 4, figsize=figsize)
+
+    # Row 0: CartPole-v1 (4 dimensions)
+    cp_name = "CartPole-v1"
+    cp_samples = np.asarray(samples_by_env[cp_name], dtype=np.float64)
+    cp_info = env_infos[cp_name]
+    cp_spec = specs[cp_name]
+    cp_labels = [
+        r"Vị trí xe $x$",
+        r"Vận tốc xe $\dot{x}$",
+        r"Góc thanh $\theta$ (rad)",
+        r"Vận tốc góc $\dot{\theta}$ (rad/s)",
+    ]
+    cp_term = {0: 2.4, 2: 0.2095}
+
+    for dim in range(4):
+        ax = axes[0, dim]
+        vals = cp_samples[:, dim]
+        lo_sel, hi_sel = float(cp_spec["low"][dim]), float(cp_spec["high"][dim])
+        n_bins = int(cp_spec["bins"][dim])
+        lo_gym, hi_gym = float(cp_info["observation_low"][dim]), float(cp_info["observation_high"][dim])
+
+        p_lo, p_hi = np.percentile(vals, [0.2, 99.8])
+        span_lo = min(p_lo, lo_sel)
+        span_hi = max(p_hi, hi_sel)
+        pad = 0.08 * max(span_hi - span_lo, 1e-6)
+        ax.hist(vals, bins=40, range=(span_lo - pad, span_hi + pad), color="#4c78a8", alpha=0.65, edgecolor="none")
+
+        ax.axvspan(lo_sel, hi_sel, color="#f58518", alpha=0.14, label="Khoảng [low, high]")
+        edges = np.linspace(lo_sel, hi_sel, n_bins + 1)
+        for edge in edges[1:-1]:
+            ax.axvline(edge, color="#f58518", ls=":", lw=0.8, alpha=0.75)
+        ax.axvline(lo_sel, color="#f58518", ls="--", lw=1.4)
+        ax.axvline(hi_sel, color="#f58518", ls="--", lw=1.4)
+
+        if dim in cp_term:
+            t_val = cp_term[dim]
+            ax.axvline(-t_val, color="#d62728", ls="-", lw=1.1, label="Ngưỡng kết thúc")
+            ax.axvline(t_val, color="#d62728", ls="-", lw=1.1)
+
+        gym_tag = (
+            r"Gym: $[-\infty, +\infty]$"
+            if not (np.isfinite(lo_gym) and np.isfinite(hi_gym))
+            else f"Gym: [{lo_gym:.2g}, {hi_gym:.2g}]"
+        )
+        ax.set_title(f"CartPole · {cp_labels[dim]}\n{gym_tag} | Chọn: [{lo_sel:g}, {hi_sel:g}]", fontsize=9.2)
+        ax.set_ylabel("Số mẫu" if dim == 0 else "")
+        ax.grid(alpha=0.2)
+        if dim == 0:
+            ax.legend(loc="upper right", fontsize=7.5)
+
+    # Row 1: MountainCar-v0 (2 dimensions)
+    mc_name = "MountainCar-v0"
+    mc_samples = np.asarray(samples_by_env[mc_name], dtype=np.float64)
+    mc_info = env_infos[mc_name]
+    mc_spec = specs[mc_name]
+    mc_labels = [r"Vị trí xe $x$", r"Vận tốc xe $v$"]
+
+    for col in range(4):
+        axes[1, col].set_visible(False)
+
+    gs = axes[0, 0].get_gridspec()
+    mc_axes = [fig.add_subplot(gs[1, 0:2]), fig.add_subplot(gs[1, 2:4])]
+    for dim, ax in enumerate(mc_axes):
+        vals = mc_samples[:, dim]
+        lo_sel, hi_sel = float(mc_spec["low"][dim]), float(mc_spec["high"][dim])
+        n_bins = int(mc_spec["bins"][dim])
+        lo_gym, hi_gym = float(mc_info["observation_low"][dim]), float(mc_info["observation_high"][dim])
+
+        ax.hist(vals, bins=45, range=(lo_gym, hi_gym), color="#54a24b", alpha=0.65, edgecolor="none")
+        ax.axvspan(lo_sel, hi_sel, color="#f58518", alpha=0.12, label="Khoảng [low, high]")
+        edges = np.linspace(lo_sel, hi_sel, n_bins + 1)
+        for edge in edges[1:-1]:
+            ax.axvline(edge, color="#f58518", ls=":", lw=0.8, alpha=0.75)
+        ax.axvline(lo_sel, color="#f58518", ls="--", lw=1.4)
+        ax.axvline(hi_sel, color="#f58518", ls="--", lw=1.4)
+        if dim == 0:
+            ax.axvline(0.5, color="#d62728", ls="-", lw=1.4, label="Đích (x = 0.5)")
+        ax.set_title(
+            f"MountainCar · {mc_labels[dim]} | Gym & Chọn: [{lo_sel:g}, {hi_sel:g}]",
+            fontsize=9.5,
+        )
+        ax.set_ylabel("Số mẫu" if dim == 0 else "")
+        ax.grid(alpha=0.2)
+        ax.legend(loc="upper right", fontsize=8.0)
+
+    fig.suptitle(
+        "Phân bố trạng thái thực tế và khoảng giới hạn [low, high]",
+        fontsize=11.5,
+        fontweight="bold",
+        y=0.99,
+    )
+    fig.tight_layout(rect=(0.0, 0.0, 1.0, 0.96))
+    return fig
+
+
 def plot_e04_sample_convergence(
     survey: Mapping[str, np.ndarray],
     *,
@@ -522,6 +776,8 @@ __all__ = [
     "load_benchmark_summary",
     "plot_dp_value_and_policy",
     "plot_e04_sample_convergence",
+    "plot_env_observation_spaces",
+    "plot_observation_bounds",
     "record_policy_comparison_gif",
     "show_figure",
     "show_kv",

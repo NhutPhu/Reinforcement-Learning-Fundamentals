@@ -36,7 +36,7 @@ Reinforcement-Learning-Fundamentals/
 ├── notebooks/                        # 6 Jupyter Notebooks thí nghiệm theo từng module (01 → 06)
 │
 ├── results/
-│   ├── figures/                      # Biểu đồ so sánh & hội tụ (.png)
+│   ├── figures/                      # Biểu đồ so sánh, hội tụ (.png) và minh họa policy (.gif)
 │   ├── tables/                       # Bảng so sánh (.csv, .md)
 │   └── experiment_logs/              # Log benchmark đa seed M03 (.json)
 │
@@ -62,8 +62,8 @@ pip install -r requirements.txt
 
 | Môi trường | Cấu hình `bins` (`n_states`) | Random Agent (Reward / Success) | Value Iteration (Reward / Success / Sweeps) | Policy Iteration (Reward / Success / Vòng ngoài) | Khớp Policy VI vs PI |
 | --- | --- | --- | --- | --- | --- |
-| `CartPole-v1` | `(1, 4, 10, 10)` (`400`) | `25.22 ± 14.12` / `0%` | `307.30 ± 77.87` / `10%` / `1.376` | `307.30 ± 77.87` / `10%` / `8` (`8.043` sweeps PE) | `100%` |
-| `MountainCar-v0` | `(18, 14)` (`252`) | `-200.00 ± 0.00` / `0%` | `-157.53 ± 35.38` / `76%` / `634` | `-157.53 ± 35.38` / `76%` / `4` (`2.600` sweeps PE) | `100%` |
+| `CartPole-v1` | `(1, 4, 10, 10)` (`400`) | `25.22 ± 14.12` / `0%` | `307.30 ± 77.87` / `10%` / `1,376` | `307.30 ± 77.87` / `10%` / `8` (`8,043` sweeps PE) | `100%` |
+| `MountainCar-v0` | `(18, 14)` (`252`) | `-200.00 ± 0.00` / `0%` | `-157.53 ± 35.38` / `76%` / `634` | `-157.53 ± 35.38` / `76%` / `4` (`2,600` sweeps PE) | `100%` |
 
 ### Minh họa Policy chạy thực tế (`Random` vs `Value Iteration` vs `Policy Iteration`, `seed = 45`)
 
