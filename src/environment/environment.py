@@ -1,104 +1,90 @@
-"""Module M01: create and inspect CartPole-v1 and MountainCar-v0."""
+"""Module M01: Khởi tạo và cung cấp thông tin môi trường Gymnasium."""
 
 from __future__ import annotations
 
-import math
-from typing import Any
+from dataclasses import dataclass
 
 import gymnasium as gym
+import numpy as np
 
-_ENV_METADATA: dict[str, dict[str, Any]] = {
+
+ENV_METADATA = {
     "CartPole-v1": {
-        "observation_names": (
-            "Vị trí xe",
-            "Vận tốc xe",
-            "Góc thanh",
-            "Vận tốc góc của thanh",
-        ),
-        "action_meanings": {
-            0: "Đẩy xe sang trái",
-            1: "Đẩy xe sang phải",
-        },
-        "reward_description": (
-            "+1.0 cho mỗi bước, kể cả bước kết thúc "
-            "(mặc định, sutton_barto_reward=False)."
-        ),
+        "observation_names": ("Vị trí xe", "Vận tốc xe", "Góc thanh", "Vận tốc góc"),
+        "action_meanings": {0: "Đẩy trái", 1: "Đẩy phải"},
+        "reward": "+1.0 mỗi bước (kể cả bước kết thúc).",
+        "termination": "|x| > 2.4 hoặc |theta| > 12° (0.2095 rad).",
     },
     "MountainCar-v0": {
         "observation_names": ("Vị trí xe", "Vận tốc xe"),
-        "action_meanings": {
-            0: "Tăng tốc sang trái",
-            1: "Không tăng tốc",
-            2: "Tăng tốc sang phải",
-        },
-        "reward_description": (
-            "-1.0 cho mỗi bước cho đến khi xe tới đích trên đỉnh dốc bên phải."
-        ),
+        "action_meanings": {0: "Tăng tốc trái", 1: "Không tăng tốc", 2: "Tăng tốc phải"},
+        "reward": "-1.0 mỗi bước cho đến khi tới đích.",
+        "termination": "x >= 0.5 và v >= 0 (tới đỉnh dốc phải).",
     },
 }
 
-SUPPORTED_ENVS: tuple[str, ...] = tuple(_ENV_METADATA)
+
+@dataclass
+class EnvInfo:
+    """Thông tin chuẩn hóa của một môi trường."""
+
+    env_id: str
+    observation_shape: tuple[int, ...]
+    observation_low: np.ndarray
+    observation_high: np.ndarray
+    observation_names: tuple[str, ...]
+    n_actions: int
+    action_meanings: dict[int, str]
+    reward: str
+    termination: str
+    max_steps: int
 
 
-def _check_supported(env_id: str | None) -> None:
-    """Raise ValueError if ``env_id`` is not supported."""
-    if env_id not in SUPPORTED_ENVS:
-        raise ValueError(
-            f"Unsupported environment '{env_id}'. "
-            f"Valid environment names are: {', '.join(SUPPORTED_ENVS)}."
+class Environment:
+    """Wrapper gọn cho môi trường Gymnasium (CartPole-v1, MountainCar-v0).
+
+    Input : env_name ("CartPole-v1" | "MountainCar-v0")
+    Output: giao diện tương tác (reset, step, sample_action) & thông tin EnvInfo
+    """
+
+    def __init__(self, env_name: str, render_mode: str | None = None) -> None:
+        self.name = env_name
+        self.env = gym.make(env_name, render_mode=render_mode)
+        self.n_actions = int(self.env.action_space.n)
+        self.max_steps = int(self.env.spec.max_episode_steps)
+
+    def seed(self, seed: int) -> None:
+        self.env.reset(seed=seed)
+        self.env.action_space.seed(seed)
+
+    def reset(self, seed: int | None = None) -> np.ndarray:
+        state, _ = self.env.reset(seed=seed)
+        return state
+
+    def step(self, action: int) -> tuple[np.ndarray, float, bool, bool]:
+        next_state, reward, terminated, truncated, _ = self.env.step(action)
+        return next_state, float(reward), bool(terminated), bool(truncated)
+
+    def sample_action(self) -> int:
+        return int(self.env.action_space.sample())
+
+    def is_success(self, terminated: bool, steps: int) -> bool:
+        return steps >= self.max_steps if self.name == "CartPole-v1" else terminated
+
+    def info(self) -> EnvInfo:
+        meta = ENV_METADATA[self.name]
+        return EnvInfo(
+            env_id=self.name,
+            observation_shape=self.env.observation_space.shape,
+            observation_low=self.env.observation_space.low.copy(),
+            observation_high=self.env.observation_space.high.copy(),
+            observation_names=meta["observation_names"],
+            n_actions=self.n_actions,
+            action_meanings=meta["action_meanings"],
+            reward=meta["reward"],
+            termination=meta["termination"],
+            max_steps=self.max_steps,
         )
 
-
-def create_env(env_name: str) -> gym.Env:
-    """Create one of the ``SUPPORTED_ENVS``; raise ValueError otherwise."""
-    _check_supported(env_name)
-    return gym.make(env_name)
-
-
-def _termination_conditions(env: gym.Env) -> list[str]:
-    """Describe termination rules using the thresholds stored in the env."""
-    raw = env.unwrapped
-    if env.spec.id == "CartPole-v1":
-        x = raw.x_threshold
-        theta = raw.theta_threshold_radians
-        return [
-            f"Vị trí xe vượt +/-{x:.1f} (x < -{x:.1f} hoặc x > {x:.1f}).",
-            f"Góc thanh vượt +/-{math.degrees(theta):.1f} độ "
-            f"(|theta| > {theta:.4f} rad).",
-        ]
-    return [
-        f"Vị trí xe >= {raw.goal_position} và vận tốc xe >= "
-        f"{raw.goal_velocity:g} (xe tới đích trên đỉnh dốc bên phải)."
-    ]
-
-
-def get_env_info(env: gym.Env) -> dict[str, Any]:
-    """Return space, reward and episode-end information for a supported env.
-
-    Keys: env_id, observation_shape, observation_low, observation_high,
-    observation_names, n_actions, action_meanings, reward_description,
-    termination_conditions, truncation_conditions, max_episode_steps.
-
-    Descriptions assume the env was built with ``create_env`` (default options).
-    """
-    env_id = env.spec.id if env.spec else None
-    _check_supported(env_id)
-    meta = _ENV_METADATA[env_id]
-    max_steps = env.spec.max_episode_steps
-
-    return {
-        "env_id": env_id,
-        "observation_shape": env.observation_space.shape,
-        "observation_low": env.observation_space.low.copy(),
-        "observation_high": env.observation_space.high.copy(),
-        "observation_names": list(meta["observation_names"]),
-        "n_actions": int(env.action_space.n),
-        "action_meanings": dict(meta["action_meanings"]),
-        "reward_description": meta["reward_description"],
-        "termination_conditions": _termination_conditions(env),
-        "truncation_conditions": (
-            f"Episode đạt {max_steps} bước "
-            "(do wrapper TimeLimit của Gymnasium)."
-        ),
-        "max_episode_steps": max_steps,
-    }
+    def close(self) -> None:
+        self.env.close()

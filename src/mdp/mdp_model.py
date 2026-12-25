@@ -1,72 +1,84 @@
-"""M04: estimate a tabular MDP from M03 discrete one-step transitions."""
-from collections import Counter, defaultdict
+"""Module M04: Ước lượng mô hình MDP bảng từ dữ liệu Transition rời rạc."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
 
 import numpy as np
 
-
-def _integer(value):
-    return isinstance(value, (int, np.integer)) and not isinstance(value, (bool, np.bool_))
+from src.agent.random_agent import Transition
 
 
-def estimate_transition_probability(transition_counts, visits):
-    """Divide counts of each (s,a,s') by all visits to (s,a)."""
-    states, actions = visits.shape
-    probability = np.zeros((states, actions, states))
-    for (s, a, successor), n in transition_counts.items():
-        probability[s, a, successor] = n / visits[s, a]
-    return probability
+@dataclass
+class EstimatedMDP:
+    """Mô hình MDP ước lượng (đầu ra chuẩn cho M05)."""
+
+    P: np.ndarray              # (S, A, S) xác suất chuyển trạng thái
+    R: np.ndarray              # (S, A)    phần thưởng trung bình
+    P_continue: np.ndarray     # (S, A, S) xác suất chuyển không terminated
+    terminal_mask: np.ndarray  # (S,)      bin chỉ gặp khi terminated
+    visits: np.ndarray         # (S, A)    số lần quan sát cặp (s, a)
+
+    @property
+    def n_states(self) -> int:
+        return self.R.shape[0]
+
+    @property
+    def n_actions(self) -> int:
+        return self.R.shape[1]
+
+    @property
+    def valid_actions(self) -> np.ndarray:
+        return self.visits > 0
+
+    @property
+    def active_states(self) -> np.ndarray:
+        return self.valid_actions.any(axis=1) & ~self.terminal_mask
 
 
-def estimate_reward_function(reward_sums, visits):
-    """Average immediate reward over all samples, including ending steps."""
-    rewards = np.zeros(visits.shape)
-    for (s, a), total in reward_sums.items():
-        rewards[s, a] = total / visits[s, a]
-    return rewards
+class MDPModel:
+    """Ước lượng P, R, P_continue bằng Maximum Likelihood Estimation (MLE).
 
-
-def build_mdp(transitions, n_states, n_actions):
-    """Return dense P, R, P_continue, terminal_mask and integer visits.
-
-    P_continue[s,a,j] = Pr(next=j AND not terminated | s,a).
-    Time limits alone retain bootstrap. terminal_mask describes bins reached
-    exclusively by terminated samples, with no observed outgoing samples.
-    Unobserved rows are zero; use visits > 0 to identify available evidence.
+    Input : n_states (từ M03), n_actions (từ M01); transitions (list[Transition] rời rạc từ M03)
+    Output: EstimatedMDP (đưa thẳng sang M05)
     """
-    for size in (n_states, n_actions):
-        if not _integer(size) or size <= 0:
-            raise ValueError("State and action counts must be positive integers.")
-    visits = np.zeros((n_states, n_actions), dtype=np.int64)
-    edges = Counter()
-    continued = Counter()
-    sums = defaultdict(float)
-    saw_terminal = np.zeros(n_states, dtype=bool)
-    saw_live = np.zeros(n_states, dtype=bool)
-    for t in transitions:
-        s, a, j = t["state"], t["action"], t["next_state"]
-        for index, size in ((s, n_states), (a, n_actions), (j, n_states)):
-            if not _integer(index) or not 0 <= index < size:
-                raise ValueError(f"Invalid discrete index: {index!r} for size {size}")
-        for flag in ("terminated", "truncated"):
-            if not isinstance(t[flag], (bool, np.bool_)):
-                raise ValueError(f"{flag} must be boolean")
-        reward = float(t["reward"])
-        if not np.isfinite(reward):
-            raise ValueError("reward must be finite")
-        visits[s, a] += 1
-        edges[s, a, j] += 1
-        sums[s, a] += reward
-        saw_live[s] = True
-        if t["terminated"]:
-            saw_terminal[j] = True
-        else:
-            continued[s, a, j] += 1
-            saw_live[j] = True
 
-    return {
-        "P": estimate_transition_probability(edges, visits),
-        "R": estimate_reward_function(sums, visits),
-        "terminal_mask": saw_terminal & ~saw_live,
-        "P_continue": estimate_transition_probability(continued, visits),
-        "visits": visits,
-    }
+    def __init__(self, n_states: int, n_actions: int) -> None:
+        self.n_states = n_states
+        self.n_actions = n_actions
+
+    def fit(self, transitions: list[Transition]) -> EstimatedMDP:
+        S, A = self.n_states, self.n_actions
+        visits = np.zeros((S, A), dtype=np.int64)
+        edges = np.zeros((S, A, S), dtype=np.float64)
+        continued = np.zeros((S, A, S), dtype=np.float64)
+        reward_sums = np.zeros((S, A), dtype=np.float64)
+        saw_terminal = np.zeros(S, dtype=bool)
+        saw_live = np.zeros(S, dtype=bool)
+
+        for t in transitions:
+            s, a, ns = t.state, t.action, t.next_state
+            visits[s, a] += 1
+            edges[s, a, ns] += 1.0
+            reward_sums[s, a] += t.reward
+            saw_live[s] = True
+            if t.terminated:
+                saw_terminal[ns] = True
+            else:
+                continued[s, a, ns] += 1.0
+                saw_live[ns] = True
+
+        mask = visits > 0
+        P = np.divide(edges, visits[:, :, None], out=np.zeros_like(edges), where=mask[:, :, None])
+        P_continue = np.divide(
+            continued, visits[:, :, None], out=np.zeros_like(continued), where=mask[:, :, None]
+        )
+        R = np.divide(reward_sums, visits, out=np.zeros_like(reward_sums), where=mask)
+
+        return EstimatedMDP(
+            P=P,
+            R=R,
+            P_continue=P_continue,
+            terminal_mask=saw_terminal & ~saw_live,
+            visits=visits,
+        )

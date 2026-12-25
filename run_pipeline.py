@@ -1,0 +1,122 @@
+"""Chạy toàn bộ pipeline M01 → M06 và xuất báo cáo results/report.html."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from src.agent.random_agent import AgentStats, RandomAgent, Transition
+from src.discretization.state_discretizer import DEFAULT_CONFIGS, StateDiscretizer
+from src.dynamic_programming.policy_iteration import PolicyIteration
+from src.dynamic_programming.value_iteration import DPResult, ValueIteration
+from src.environment.environment import EnvInfo, Environment
+from src.evaluation.html_report import HTMLReportBuilder
+from src.evaluation.metrics import EvalResult, PolicyEvaluator
+from src.mdp.mdp_model import EstimatedMDP, MDPModel
+
+
+SAMPLE_STEPS = {
+    "CartPole-v1": 200_000,
+    "MountainCar-v0": 100_000,
+}
+
+
+@dataclass
+class EnvRun:
+    """Toàn bộ kết quả chạy pipeline M01 → M06 cho một môi trường."""
+
+    env_name: str
+    info: EnvInfo
+    random_stats: AgentStats
+    sample_transition_cont: Transition
+    sample_transition_disc: Transition
+    n_samples: int
+    action_repeat: int
+    discretizer: StateDiscretizer
+    sample_states: np.ndarray
+    mdp: EstimatedMDP
+    n_terminated: int
+    n_truncated: int
+    vi_result: DPResult
+    pi_result: DPResult
+    eval_results: dict[str, EvalResult]
+
+
+class RLPipeline:
+    """Điều phối luồng M01 → M02 → M03 → M04 → M05 → M06."""
+
+    def __init__(
+        self,
+        num_episodes: int = 100,
+        gamma: float = 0.99,
+        theta: float = 1e-6,
+        seed: int = 42,
+    ) -> None:
+        self.num_episodes = num_episodes
+        self.gamma = gamma
+        self.theta = theta
+        self.seed = seed
+
+    def run_env(self, env_name: str) -> EnvRun:
+        # M01: Khởi tạo môi trường
+        env = Environment(env_name)
+        info = env.info()
+
+        # M02: Random Agent baseline + thu thập transitions liên tục
+        agent = RandomAgent(env)
+        random_stats = agent.evaluate(num_episodes=self.num_episodes, seed=self.seed)
+        n_samples = SAMPLE_STEPS[env_name]
+        action_repeat = DEFAULT_CONFIGS[env_name]["action_repeat"]
+        cont_transitions = agent.collect_transitions(
+            num_steps=n_samples, action_repeat=action_repeat, seed=self.seed
+        )
+
+        # M03: Rời rạc hóa trạng thái
+        discretizer = StateDiscretizer.from_env(env_name)
+        disc_transitions = discretizer.discretize_transitions(cont_transitions)
+        sample_states = np.array([t.state for t in cont_transitions[:20_000]], dtype=np.float64)
+
+        # M04: Ước lượng mô hình MDP
+        mdp = MDPModel(discretizer.n_states, env.n_actions).fit(disc_transitions)
+        n_terminated = sum(1 for t in disc_transitions if t.terminated)
+        n_truncated = sum(1 for t in disc_transitions if t.truncated)
+
+        # M05: Dynamic Programming (Value Iteration & Policy Iteration)
+        vi_result = ValueIteration(mdp, gamma=self.gamma, theta=self.theta).solve()
+        pi_result = PolicyIteration(mdp, gamma=self.gamma, theta=self.theta).solve()
+
+        # M06: Đánh giá công bằng (paired seeds) trên môi trường thật
+        evaluator = PolicyEvaluator(env, discretizer, num_episodes=self.num_episodes, seed=self.seed)
+        eval_results = evaluator.compare({
+            "Value Iteration": vi_result,
+            "Policy Iteration": pi_result,
+        })
+        env.close()
+
+        return EnvRun(
+            env_name=env_name,
+            info=info,
+            random_stats=random_stats,
+            sample_transition_cont=cont_transitions[0],
+            sample_transition_disc=disc_transitions[0],
+            n_samples=n_samples,
+            action_repeat=action_repeat,
+            discretizer=discretizer,
+            sample_states=sample_states,
+            mdp=mdp,
+            n_terminated=n_terminated,
+            n_truncated=n_truncated,
+            vi_result=vi_result,
+            pi_result=pi_result,
+            eval_results=eval_results,
+        )
+
+    def run_all(self, output_html: str = "results/report.html") -> None:
+        runs = {name: self.run_env(name) for name in SAMPLE_STEPS}
+        out = HTMLReportBuilder(runs).build(output_html)
+        print(f"Hoàn tất pipeline! Đã xuất báo cáo tại: {out}")
+
+
+if __name__ == "__main__":
+    RLPipeline().run_all()
