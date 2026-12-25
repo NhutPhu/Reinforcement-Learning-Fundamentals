@@ -1,0 +1,2140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Báo cáo thực hành Reinforcement Learning Fundamentals</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --surface: #f8fafc;
+      --ink: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --blue: #2563eb;
+      --blue-soft: #eff6ff;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --red: #dc2626;
+      --red-soft: #fef2f2;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --code-bg: #0f172a;
+      --code-ink: #e2e8f0;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.68;
+      font-size: 15px;
+    }
+
+    /* Navigation */
+    nav.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      color: #f8fafc;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    .nav-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+    }
+    .brand {
+      font-weight: 700;
+      color: #38bdf8;
+      margin-right: auto;
+      letter-spacing: -0.01em;
+      font-size: 0.98rem;
+    }
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .nav-links a {
+      color: #cbd5e1;
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 7px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: #ffffff;
+    }
+
+    /* Layout */
+    main {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 28px 20px 72px;
+    }
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 30px 32px;
+      margin-bottom: 28px;
+      box-shadow: var(--shadow);
+      scroll-margin-top: 72px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 55%, #0f766e 100%);
+      color: #ffffff;
+      border: none;
+      padding: 36px 34px 32px;
+    }
+    .hero .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #7dd3fc;
+      background: rgba(125, 211, 252, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.55rem, 2.8vw, 2.15rem);
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 0;
+      color: #e2e8f0;
+      max-width: 820px;
+    }
+    .hero-kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 24px;
+    }
+    .kpi-card {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 15px 17px;
+    }
+    .kpi-card .k-label {
+      font-size: 0.78rem;
+      color: #bae6fd;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .kpi-card .k-val {
+      font-size: 1.48rem;
+      font-weight: 700;
+      margin: 4px 0 2px;
+      color: #ffffff;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-card .k-sub {
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+
+    /* Headings */
+    h2 {
+      margin: 0 0 16px;
+      font-size: 1.38rem;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mod-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid #bfdbfe;
+      letter-spacing: 0.03em;
+    }
+    .mod-tag.teal {
+      background: var(--teal-soft);
+      color: var(--teal);
+      border-color: #99f6e4;
+    }
+    h3 {
+      margin: 22px 0 8px;
+      font-size: 1.04rem;
+      color: #1e293b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    h3 .step-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--blue);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    p { margin: 0 0 12px; color: #1e293b; }
+    p code, li code, td code, .io-box code {
+      background: #eef2f7;
+      color: #0f172a;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85em;
+    }
+
+    /* Grids & Panels */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin: 14px 0;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .panel-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #0f172a;
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .pill {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+    .pill.teal { background: var(--teal-soft); color: var(--teal); }
+    .pill.amber { background: var(--amber-soft); color: var(--amber); }
+    .pill.red { background: var(--red-soft); color: var(--red); }
+    .pill.green { background: var(--green-soft); color: var(--green); }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin: 14px 0; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      background: var(--card);
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.highlight { background: #f0fdf4; }
+
+    /* IO Boxes */
+    .io-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 12px 0;
+    }
+    .io-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 16px;
+      font-size: 0.9rem;
+    }
+    .io-box.in { border-left: 4px solid var(--blue); }
+    .io-box.out { border-left: 4px solid var(--teal); }
+    .io-label {
+      display: inline-block;
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 5px;
+      color: var(--blue);
+    }
+    .io-box.out .io-label { color: var(--teal); }
+    .sample-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.81rem;
+      color: #78350f;
+      overflow-x: auto;
+      white-space: pre;
+      margin-top: 8px;
+    }
+
+    /* Code blocks */
+    .code-wrap {
+      position: relative;
+      margin-top: 10px;
+    }
+    pre {
+      background: var(--code-bg);
+      color: var(--code-ink);
+      padding: 18px 20px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      line-height: 1.56;
+      margin: 0;
+      border: 1px solid #1e293b;
+    }
+    .kw { color: #93c5fd; font-weight: 600; }
+    .fn { color: #fde68a; }
+    .st { color: #86efac; }
+    .cm { color: #94a3b8; font-style: italic; }
+    .nu { color: #fda4af; }
+
+    /* Interactive controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+      font-size: 0.86rem;
+    }
+    .btn {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:active { transform: scale(0.98); }
+    .btn.secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .tab-group {
+      display: inline-flex;
+      background: #e2e8f0;
+      padding: 3px;
+      border-radius: 9px;
+      gap: 3px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: #475569;
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Slider rows */
+    .slider-row {
+      display: grid;
+      grid-template-columns: 120px 1fr 78px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      font-size: 0.86rem;
+    }
+    .slider-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--blue);
+    }
+    .mono-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      text-align: right;
+      font-size: 0.84rem;
+      color: #0f172a;
+    }
+
+    /* SVG & Canvas helpers */
+    .svg-box {
+      width: 100%;
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin: 12px 0;
+    }
+    svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+    }
+    .caption {
+      font-size: 0.83rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 8px;
+    }
+    .gif-card img {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    /* Pipeline SVG hover */
+    .pipe-node { cursor: pointer; transition: transform 0.15s; }
+    .pipe-node:hover rect { stroke: #1d4ed8; stroke-width: 2.2; }
+
+    /* Bar visual */
+    .bar-track {
+      height: 12px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 6px 0;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--blue);
+    }
+    .bar-fill.teal { background: var(--teal); }
+    .bar-fill.amber { background: var(--amber); }
+
+    ul.clean {
+      margin: 8px 0 0;
+      padding-left: 20px;
+    }
+    ul.clean li {
+      margin-bottom: 8px;
+      color: #1e293b;
+    }
+
+    @media (max-width: 820px) {
+      section { padding: 20px 18px; }
+      .grid-2, .io-grid { grid-template-columns: 1fr; }
+      .slider-row { grid-template-columns: 95px 1fr 68px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="topbar">
+  <div class="nav-inner">
+    <span class="brand">RL Fundamentals</span>
+    <div class="nav-links" id="navLinks">
+      <a href="#overview">Tổng quan</a>
+      <a href="#pipeline">Pipeline</a>
+      <a href="#m01">M01</a>
+      <a href="#m02">M02</a>
+      <a href="#m03">M03</a>
+      <a href="#m04">M04</a>
+      <a href="#m05">M05</a>
+      <a href="#m06">M06</a>
+      <a href="#conclusion">Kết luận</a>
+    </div>
+  </div>
+</nav>
+
+<main>
+
+  <!-- 1. TỔNG QUAN -->
+  <section id="overview" class="hero">
+    <span class="eyebrow">Báo cáo thực hành học tăng cường</span>
+    <h1>Giải CartPole-v1 và MountainCar-v0 bằng Dynamic Programming</h1>
+    <p>
+      Dự án triển khai đầy đủ quy trình học tăng cường dựa trên mô hình (Model-based RL) cho hai môi trường điều khiển liên tục của Gymnasium, từ bước khảo sát không gian trạng thái, thu thập mẫu bằng Random Agent, rời rạc hóa, ước lượng mô hình MDP, giải bằng Value Iteration và Policy Iteration đến đánh giá trên môi trường thật.
+    </p>
+    <div class="hero-kpis">
+      <div class="kpi-card">
+        <div class="k-label">CartPole-v1 (DP so với Random)</div>
+        <div class="k-val">307.30 vs 25.22</div>
+        <div class="k-sub">Tăng 12.2 lần, đạt 500 bước ở 10% số lượt</div>
+      </div>
+      <div class="kpi-card">
+        <div class="k-label">MountainCar-v0 (DP so với Random)</div>
+        <div class="k-val">-157.53 vs -200.00</div>
+        <div class="k-sub">Tỷ lệ chạm đích đạt 76% (Random đạt 0%)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="k-label">Độ khớp chính sách VI và PI</div>
+        <div class="k-val">100.0%</div>
+        <div class="k-sub">Trùng khớp trên mọi trạng thái có mẫu ở cả 2 môi trường</div>
+      </div>
+      <div class="kpi-card">
+        <div class="k-label">Không gian trạng thái rời rạc</div>
+        <div class="k-val">400 / 252 states</div>
+        <div class="k-sub">CartPole (2.56 MB) / MountainCar (1.52 MB)</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="mod-tag">Tổng quan</span> Bài toán, cách làm và thuật toán</h2>
+
+    <h3><span class="step-dot"></span>Bài toán đặt ra</h3>
+    <p>
+      Cả <code>CartPole-v1</code> và <code>MountainCar-v0</code> đều là bài toán điều khiển có không gian trạng thái liên tục nhưng tập hành động rời rạc. Ở <code>CartPole-v1</code>, xe trượt trên đường ray cần đẩy trái hoặc đẩy phải để giữ thanh đứng cân bằng càng lâu càng tốt (tối đa 500 bước, nhận +1 điểm mỗi bước). Ở <code>MountainCar-v0</code>, chiếc xe ở đáy thung lũng không đủ lực leo thẳng một lần nên phải đánh võng qua lại hai bên sườn dốc để tích động năng và vượt tới cờ đích bên phải (tối đa 200 bước, bị phạt -1 điểm mỗi bước).
+    </p>
+
+    <div class="grid-2">
+      <!-- Live animated SVG: CartPole -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Minh họa vật lý: CartPole-v1</span>
+          <span class="pill">4 chiều trạng thái, 2 hành động</span>
+        </div>
+        <svg viewBox="0 0 420 205" aria-label="Minh họa vật lý CartPole-v1">
+          <defs>
+            <linearGradient id="skyCp" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="100%" stop-color="#eff6ff"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="420" height="205" rx="10" fill="url(#skyCp)"/>
+          <!-- Limits -->
+          <line x1="55" y1="36" x2="55" y2="170" stroke="#ef4444" stroke-dasharray="5 4" stroke-width="1.5"/>
+          <line x1="365" y1="36" x2="365" y2="170" stroke="#ef4444" stroke-dasharray="5 4" stroke-width="1.5"/>
+          <text x="55" y="27" text-anchor="middle" font-size="11" fill="#dc2626" font-weight="600">x = -2.4</text>
+          <text x="365" y="27" text-anchor="middle" font-size="11" fill="#dc2626" font-weight="600">x = +2.4</text>
+          <!-- Track -->
+          <line x1="28" y1="158" x2="392" y2="158" stroke="#64748b" stroke-width="3" stroke-linecap="round"/>
+          <!-- Cart + Pole animated group -->
+          <g id="cpGroup" transform="translate(210, 146)">
+            <!-- Safe angle fan -->
+            <line x1="0" y1="0" x2="-22" y2="-104" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1.2"/>
+            <line x1="0" y1="0" x2="22" y2="-104" stroke="#94a3b8" stroke-dasharray="3 3" stroke-width="1.2"/>
+            <text x="0" y="-110" text-anchor="middle" font-size="11" fill="#475569">ngưỡng góc +/-12°</text>
+            <!-- Pole -->
+            <g id="cpPole" transform="rotate(6)">
+              <line x1="0" y1="0" x2="0" y2="-92" stroke="#d97706" stroke-width="8" stroke-linecap="round"/>
+              <circle cx="0" cy="-92" r="5" fill="#b45309"/>
+            </g>
+            <!-- Cart -->
+            <rect x="-32" y="-12" width="64" height="24" rx="5" fill="#1e3a8a"/>
+            <circle cx="-18" cy="14" r="6" fill="#0f172a"/>
+            <circle cx="18" cy="14" r="6" fill="#0f172a"/>
+            <circle cx="0" cy="0" r="4" fill="#f8fafc"/>
+            <!-- Action arrows -->
+            <path d="M-40,0 L-62,0 M-56,-5 L-62,0 L-56,5" stroke="#2563eb" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <path d="M40,0 L62,0 M56,-5 L62,0 L56,5" stroke="#0d9488" stroke-width="2" fill="none" stroke-linecap="round"/>
+            <text x="-70" y="4" text-anchor="end" font-size="11" fill="#2563eb" font-weight="600">0: trái</text>
+            <text x="70" y="4" text-anchor="start" font-size="11" fill="#0d9488" font-weight="600">1: phải</text>
+          </g>
+          <text x="210" y="191" text-anchor="middle" font-size="11.5" fill="#475569">Trạng thái: vị trí x, vận tốc x', góc thanh θ, vận tốc góc θ'</text>
+        </svg>
+      </div>
+
+      <!-- Live animated SVG: MountainCar -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Minh họa vật lý: MountainCar-v0</span>
+          <span class="pill teal">2 chiều trạng thái, 3 hành động</span>
+        </div>
+        <svg viewBox="0 0 420 205" aria-label="Minh họa vật lý MountainCar-v0">
+          <defs>
+            <linearGradient id="skyMc" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f8fafc"/>
+              <stop offset="100%" stop-color="#f0fdfa"/>
+            </linearGradient>
+            <linearGradient id="hillGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#cbd5e1"/>
+              <stop offset="100%" stop-color="#e2e8f0"/>
+            </linearGradient>
+          </defs>
+          <rect x="0" y="0" width="420" height="205" rx="10" fill="url(#skyMc)"/>
+          <!-- Hill area & curve generated cleanly in JS -->
+          <path id="mcHillFill" fill="url(#hillGrad)" opacity="0.6"/>
+          <path id="mcHillStroke" fill="none" stroke="#334155" stroke-width="3"/>
+          <!-- Goal flag at x = 0.5 -->
+          <g id="mcGoalFlag">
+            <line x1="362" y1="54" x2="362" y2="20" stroke="#15803d" stroke-width="2.5"/>
+            <polygon points="362,20 392,28 362,36" fill="#16a34a"/>
+            <text x="355" y="18" text-anchor="end" font-size="11" fill="#15803d" font-weight="700">Đích x &gt;= 0.5</text>
+          </g>
+          <!-- Car -->
+          <g id="mcCar" transform="translate(175, 148)">
+            <rect x="-15" y="-14" width="30" height="12" rx="4" fill="#ea580c"/>
+            <rect x="-8" y="-21" width="16" height="8" rx="3" fill="#fb923c"/>
+            <circle cx="-9" cy="-1" r="4.5" fill="#0f172a"/>
+            <circle cx="9" cy="-1" r="4.5" fill="#0f172a"/>
+          </g>
+          <text x="42" y="188" font-size="11" fill="#475569">x = -1.2</text>
+          <text x="210" y="188" text-anchor="middle" font-size="11.5" fill="#475569">Đánh võng lấy đà: 0 (trái), 1 (trôi), 2 (phải)</text>
+          <text x="380" y="188" text-anchor="end" font-size="11" fill="#475569">x = +0.6</text>
+        </svg>
+      </div>
+    </div>
+
+    <h3><span class="step-dot"></span>Cách làm và ý tưởng thuật toán</h3>
+    <p>
+      Hai thuật toán Dynamic Programming dạng bảng là Value Iteration và Policy Iteration cần số lượng trạng thái hữu hạn cùng ma trận xác suất chuyển trạng thái <code>P(s' | s, a)</code> và hàm phần thưởng <code>R(s, a)</code> biết trước. Vì môi trường Gymnasium có trạng thái liên tục và ẩn công thức chuyển dạng bảng, hệ thống xử lý theo chuỗi 6 module khép kín.
+    </p>
+    <p>
+      Trước hết, trạng thái liên tục được cắt biên và chia thành lưới hữu hạn để ánh xạ mỗi vector quan sát sang một chỉ số nguyên duy nhất. Tiếp theo, Random Agent tương tác với môi trường để thu thập 200,000 bước trên CartPole và 100,000 bước trên MountainCar (giữ mỗi hành động tối đa 15 bước để xe đủ đà chạm đích). Từ dữ liệu rời rạc này, phương pháp hợp lý cực đại (MLE) ước lượng ma trận chuyển trạng thái, ma trận phần thưởng và riêng ma trận xác suất tiếp tục <code>P_continue</code> nhằm ngắt giá trị tương lai đúng tại các bước kết thúc vật lý. Trên mô hình MDP ước lượng, cả Value Iteration và Policy Iteration giải tìm hàm giá trị tối ưu <code>V*</code> và chính sách tối ưu <code>π*</code>, sau đó đưa chính sách quay lại chạy trên môi trường liên tục thật để đo hiệu suất đối chiếu với Random Agent.
+    </p>
+  </section>
+
+  <!-- 2. PIPELINE -->
+  <section id="pipeline">
+    <h2><span class="mod-tag teal">Pipeline</span> Kiến trúc và luồng dữ liệu</h2>
+    <p>
+      Toàn bộ dự án được tách thành 6 class độc lập với đầu vào và đầu ra quy định sẵn giữa các tầng. Nhấn vào từng khối trong sơ đồ để nhảy nhanh xuống phần chi tiết tương ứng.
+    </p>
+
+    <div class="svg-box">
+      <svg viewBox="0 0 1040 215" aria-label="Sơ đồ pipeline 6 module">
+        <defs>
+          <marker id="arrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+          </marker>
+          <marker id="arrTeal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#0d9488"/>
+          </marker>
+        </defs>
+
+        <!-- Main horizontal arrows -->
+        <line x1="150" y1="86" x2="182" y2="86" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+        <line x1="322" y1="86" x2="354" y2="86" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+        <line x1="494" y1="86" x2="526" y2="86" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+        <line x1="666" y1="86" x2="698" y2="86" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+        <line x1="838" y1="86" x2="870" y2="86" stroke="#2563eb" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+
+        <!-- Bypass arrows into M06 -->
+        <path d="M 80 42 L 80 16 L 945 16 L 945 38" fill="none" stroke="#0d9488" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrTeal)"/>
+        <text x="515" y="12" text-anchor="middle" font-size="11.5" fill="#0f766e" font-weight="600">Môi trường thật (M01) cung cấp cho bước đánh giá (M06)</text>
+
+        <path d="M 424 132 L 424 178 L 945 178 L 945 136" fill="none" stroke="#0d9488" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrTeal)"/>
+        <text x="685" y="196" text-anchor="middle" font-size="11.5" fill="#0f766e" font-weight="600">StateDiscretizer (M03) chuyển trạng thái liên tục sang state_id khi chạy policy ở M06</text>
+
+        <!-- M01 -->
+        <g class="pipe-node" onclick="location.hash='#m01'">
+          <rect x="12" y="42" width="138" height="88" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6"/>
+          <text x="81" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">M01</text>
+          <text x="81" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">Environment</text>
+          <text x="81" y="106" text-anchor="middle" font-size="11" fill="#475569">Env &amp; EnvInfo</text>
+        </g>
+
+        <!-- M02 -->
+        <g class="pipe-node" onclick="location.hash='#m02'">
+          <rect x="184" y="42" width="138" height="88" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6"/>
+          <text x="253" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">M02</text>
+          <text x="253" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">RandomAgent</text>
+          <text x="253" y="106" text-anchor="middle" font-size="11" fill="#475569">Baseline &amp; mẫu</text>
+        </g>
+
+        <!-- M03 -->
+        <g class="pipe-node" onclick="location.hash='#m03'">
+          <rect x="356" y="42" width="138" height="88" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6"/>
+          <text x="425" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">M03</text>
+          <text x="425" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">StateDiscretizer</text>
+          <text x="425" y="106" text-anchor="middle" font-size="11" fill="#475569">Mẫu rời rạc</text>
+        </g>
+
+        <!-- M04 -->
+        <g class="pipe-node" onclick="location.hash='#m04'">
+          <rect x="528" y="42" width="138" height="88" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6"/>
+          <text x="597" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">M04</text>
+          <text x="597" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">MDPModel</text>
+          <text x="597" y="106" text-anchor="middle" font-size="11" fill="#475569">P, R, P_continue</text>
+        </g>
+
+        <!-- M05 -->
+        <g class="pipe-node" onclick="location.hash='#m05'">
+          <rect x="700" y="42" width="138" height="88" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.6"/>
+          <text x="769" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">M05</text>
+          <text x="769" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">VI và PI</text>
+          <text x="769" y="106" text-anchor="middle" font-size="11" fill="#475569">V* và policy*</text>
+        </g>
+
+        <!-- M06 -->
+        <g class="pipe-node" onclick="location.hash='#m06'">
+          <rect x="872" y="42" width="154" height="88" rx="12" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.8"/>
+          <text x="949" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">M06</text>
+          <text x="949" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#0f172a">PolicyEvaluator</text>
+          <text x="949" y="106" text-anchor="middle" font-size="11" fill="#475569">Đánh giá 100 seeds</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Module</th>
+            <th>Class chính</th>
+            <th>Đầu vào</th>
+            <th>Đầu ra</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>M01</td>
+            <td><code>Environment</code></td>
+            <td>Tên môi trường <code>env_name</code></td>
+            <td>Đối tượng tương tác và bản ghi <code>EnvInfo</code></td>
+          </tr>
+          <tr>
+            <td>M02</td>
+            <td><code>RandomAgent</code></td>
+            <td><code>Environment</code>, số lượt và số bước thu mẫu</td>
+            <td>Thống kê <code>AgentStats</code> và danh sách <code>Transition</code> liên tục</td>
+          </tr>
+          <tr>
+            <td>M03</td>
+            <td><code>StateDiscretizer</code></td>
+            <td><code>(low, high, bins)</code> và danh sách <code>Transition</code> liên tục</td>
+            <td>Chỉ số <code>state_id</code> nguyên và danh sách <code>Transition</code> rời rạc</td>
+          </tr>
+          <tr>
+            <td>M04</td>
+            <td><code>MDPModel</code></td>
+            <td>Danh sách <code>Transition</code> rời rạc, <code>n_states</code>, <code>n_actions</code></td>
+            <td><code>EstimatedMDP</code> gồm <code>P</code>, <code>R</code>, <code>P_continue</code>, <code>visits</code></td>
+          </tr>
+          <tr>
+            <td>M05</td>
+            <td><code>ValueIteration</code>, <code>PolicyIteration</code></td>
+            <td><code>EstimatedMDP</code>, <code>gamma = 0.99</code>, <code>theta = 1e-6</code></td>
+            <td><code>DPResult</code> gồm <code>V</code>, <code>policy</code>, số vòng lặp, lịch sử sai số</td>
+          </tr>
+          <tr>
+            <td>M06</td>
+            <td><code>PolicyEvaluator</code></td>
+            <td><code>Environment</code>, <code>StateDiscretizer</code>, <code>DPResult</code></td>
+            <td><code>EvalResult</code> so sánh Random, VI và PI trên 100 paired seeds</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 3. CHI TIẾT M01 -->
+  <section id="m01">
+    <h2><span class="mod-tag">M01</span> Khám phá môi trường</h2>
+
+    <h3><span class="step-dot"></span>Ý tưởng</h3>
+    <p>
+      Giai đoạn này khởi tạo hai môi trường từ Gymnasium và khảo sát toàn bộ thông số cấu tạo gồm số chiều quan sát, biên trên dưới của từng chiều, danh sách hành động, quy tắc thưởng và điều kiện kết thúc lượt chơi. Kết quả khảo sát xác định trước hai đặc điểm ảnh hưởng trực tiếp tới thiết kế của các bước sau: CartPole có hai chiều vận tốc không giới hạn (âm vô cực đến dương vô cực) nên M03 bắt buộc phải đặt khoảng cắt biên thủ công, còn cờ <code>terminated</code> (kết thúc thật do vật lý bài toán) phải tách riêng khỏi cờ <code>truncated</code> (dừng do hết số bước tối đa) để M04 xử lý đúng giá trị tương lai.
+    </p>
+
+    <h3><span class="step-dot"></span>Trực quan cách làm và kết quả</h3>
+    <div class="svg-box">
+      <svg viewBox="0 0 920 305" aria-label="Biểu đồ giới hạn không gian trạng thái M01">
+        <!-- CartPole header -->
+        <text x="16" y="22" font-size="13.5" font-weight="700" fill="#0f172a">CartPole-v1: 2 chiều bị chặn (ngưỡng kết thúc hẹp bằng nửa biên), 2 chiều vận tốc vô hạn</text>
+
+        <!-- Row 0: x -->
+        <text x="16" y="57" font-size="12.5" fill="#1e293b">Vị trí xe (x)</text>
+        <text x="206" y="57" text-anchor="end" font-size="11.5" fill="#475569">-4.8</text>
+        <rect x="216" y="41" width="620" height="24" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2"/>
+        <rect x="371" y="41" width="310" height="24" rx="6" fill="#0d9488"/>
+        <line x1="371" y1="36" x2="371" y2="70" stroke="#dc2626" stroke-width="2"/>
+        <line x1="681" y1="36" x2="681" y2="70" stroke="#dc2626" stroke-width="2"/>
+        <text x="526" y="57" text-anchor="middle" font-size="11.5" fill="#ffffff" font-weight="600">Vùng an toàn: [-2.4, +2.4]</text>
+        <text x="846" y="57" font-size="11.5" fill="#475569">+4.8</text>
+
+        <!-- Row 1: x_dot -->
+        <text x="16" y="95" font-size="12.5" fill="#1e293b">Vận tốc xe (x')</text>
+        <text x="206" y="95" text-anchor="end" font-size="13" font-weight="700" fill="#64748b">-∞</text>
+        <rect x="216" y="79" width="620" height="24" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="5 4" stroke-width="1.2"/>
+        <text x="526" y="95" text-anchor="middle" font-size="11.5" fill="#475569" font-style="italic">Không giới hạn trong Gymnasium (M03 cắt về [-2.0, +2.0])</text>
+        <text x="846" y="95" font-size="13" font-weight="700" fill="#64748b">+∞</text>
+
+        <!-- Row 2: theta -->
+        <text x="16" y="133" font-size="12.5" fill="#1e293b">Góc thanh (θ)</text>
+        <text x="206" y="133" text-anchor="end" font-size="11.5" fill="#475569">-0.419</text>
+        <rect x="216" y="117" width="620" height="24" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2"/>
+        <rect x="371" y="117" width="310" height="24" rx="6" fill="#0d9488"/>
+        <line x1="371" y1="112" x2="371" y2="146" stroke="#dc2626" stroke-width="2"/>
+        <line x1="681" y1="112" x2="681" y2="146" stroke="#dc2626" stroke-width="2"/>
+        <text x="526" y="133" text-anchor="middle" font-size="11.5" fill="#ffffff" font-weight="600">Vùng an toàn: [-0.2095, +0.2095] rad (+/-12°)</text>
+        <text x="846" y="133" font-size="11.5" fill="#475569">+0.419</text>
+
+        <!-- Row 3: theta_dot -->
+        <text x="16" y="171" font-size="12.5" fill="#1e293b">Vận tốc góc (θ')</text>
+        <text x="206" y="171" text-anchor="end" font-size="13" font-weight="700" fill="#64748b">-∞</text>
+        <rect x="216" y="155" width="620" height="24" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="5 4" stroke-width="1.2"/>
+        <text x="526" y="171" text-anchor="middle" font-size="11.5" fill="#475569" font-style="italic">Không giới hạn trong Gymnasium (M03 cắt về [-2.5, +2.5])</text>
+        <text x="846" y="171" font-size="13" font-weight="700" fill="#64748b">+∞</text>
+
+        <!-- Divider -->
+        <line x1="16" y1="196" x2="904" y2="196" stroke="#e2e8f0" stroke-width="1"/>
+
+        <!-- MountainCar header -->
+        <text x="16" y="218" font-size="13.5" font-weight="700" fill="#0f172a">MountainCar-v0: cả 2 chiều đều có biên hữu hạn chặt</text>
+
+        <!-- MC Row 0: x -->
+        <text x="16" y="250" font-size="12.5" fill="#1e293b">Vị trí xe (x)</text>
+        <text x="206" y="250" text-anchor="end" font-size="11.5" fill="#475569">-1.2</text>
+        <rect x="216" y="234" width="620" height="24" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2"/>
+        <!-- x=0.5 in [-1.2, 0.6] is 1.7/1.8 = 94.44% -> 585.5px -->
+        <rect x="801" y="234" width="35" height="24" rx="5" fill="#16a34a"/>
+        <line x1="801" y1="229" x2="801" y2="263" stroke="#15803d" stroke-width="2"/>
+        <text x="508" y="250" text-anchor="middle" font-size="11.5" fill="#1e3a8a" font-weight="600">Vùng di chuyển [-1.2, 0.5)</text>
+        <text x="818" y="250" text-anchor="middle" font-size="10.5" fill="#ffffff" font-weight="700">Đích</text>
+        <text x="846" y="250" font-size="11.5" fill="#475569">+0.6</text>
+
+        <!-- MC Row 1: v -->
+        <text x="16" y="288" font-size="12.5" fill="#1e293b">Vận tốc xe (v)</text>
+        <text x="206" y="288" text-anchor="end" font-size="11.5" fill="#475569">-0.07</text>
+        <rect x="216" y="272" width="620" height="24" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2"/>
+        <text x="526" y="288" text-anchor="middle" font-size="11.5" fill="#1e3a8a" font-weight="600">Biên vận tốc hữu hạn [-0.07, +0.07]</text>
+        <text x="846" y="288" font-size="11.5" fill="#475569">+0.07</text>
+      </svg>
+      <div class="caption">So sánh phạm vi quan sát và ngưỡng kết thúc vật lý giữa CartPole-v1 và MountainCar-v0.</div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Môi trường</th>
+            <th>Observation Space</th>
+            <th>Action Space</th>
+            <th class="num">Max steps</th>
+            <th>Quy tắc phần thưởng</th>
+            <th>Điều kiện terminated</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>CartPole-v1</code></td>
+            <td><code>(4,)</code> liên tục</td>
+            <td>2 (0: đẩy trái, 1: đẩy phải)</td>
+            <td class="num">500</td>
+            <td>+1.0 mỗi bước (kể cả bước kết thúc)</td>
+            <td><code>|x| &gt; 2.4</code> hoặc <code>|θ| &gt; 0.2095 rad</code></td>
+          </tr>
+          <tr>
+            <td><code>MountainCar-v0</code></td>
+            <td><code>(2,)</code> liên tục</td>
+            <td>3 (0: trái, 1: trôi, 2: phải)</td>
+            <td class="num">200</td>
+            <td>-1.0 mỗi bước đến khi chạm đích</td>
+            <td><code>x &gt;= 0.5</code> và <code>v &gt;= 0</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="step-dot"></span>Input và Output</h3>
+    <div class="io-grid">
+      <div class="io-box in">
+        <span class="io-label">Input</span><br>
+        Tên môi trường <code>env_name</code> (<code>"CartPole-v1"</code> hoặc <code>"MountainCar-v0"</code>).
+      </div>
+      <div class="io-box out">
+        <span class="io-label">Output</span><br>
+        Đối tượng môi trường cung cấp <code>reset()</code>, <code>step()</code>, <code>sample_action()</code> và bản ghi <code>EnvInfo</code>.
+      </div>
+    </div>
+    <div class="sample-box">CartPole-v1 reset(seed=42) -> state = [0.0274, -0.0061, 0.0359, 0.0197]
+MountainCar-v0 reset(seed=42) -> state = [-0.44521, 0.00000]</div>
+
+    <h3><span class="step-dot"></span>Source code minh họa</h3>
+    <div class="code-wrap">
+      <pre><span class="kw">import</span> gymnasium <span class="kw">as</span> gym
+
+<span class="cm"># Tạo môi trường và đọc thông số cơ bản</span>
+env = gym.<span class="fn">make</span>(<span class="st">"CartPole-v1"</span>)
+obs_low = env.observation_space.low
+obs_high = env.observation_space.high
+n_actions = env.action_space.n
+max_steps = env.spec.max_episode_steps
+
+<span class="cm"># Chạy thử 1 bước tương tác để kiểm tra kiểu dữ liệu trả về</span>
+state, _ = env.<span class="fn">reset</span>(seed=<span class="nu">42</span>)
+action = env.action_space.<span class="fn">sample</span>()
+next_state, reward, terminated, truncated, _ = env.<span class="fn">step</span>(action)
+env.<span class="fn">close</span>()</pre>
+    </div>
+  </section>
+
+  <!-- 4. CHI TIẾT M02 -->
+  <section id="m02">
+    <h2><span class="mod-tag">M02</span> Random Agent và thu thập dữ liệu</h2>
+
+    <h3><span class="step-dot"></span>Ý tưởng</h3>
+    <p>
+      Giai đoạn này xây dựng tác nhân chọn hành động ngẫu nhiên đều trên tập hành động để làm hai nhiệm vụ. Thứ nhất là đánh giá qua 100 lượt chạy nhằm lấy mức điểm cơ sở (baseline) khi chưa có thuật toán học. Thứ hai là thu thập chuỗi tương tác liên tục gồm trạng thái hiện tại, hành động, phần thưởng, trạng thái kế tiếp và hai cờ kết thúc để chuyển sang M03. Trên MountainCar, đổi hành động ngẫu nhiên ở từng bước (<code>action_repeat = 1</code>) khiến xe chỉ rung nhẹ quanh đáy thung lũng và không lần nào chạm đích (0 mẫu <code>terminated</code>). Khi giữ mỗi hành động ngẫu nhiên tối đa 15 bước (<code>action_repeat = 15</code>) nhưng vẫn ghi lại từng bước đơn, xe tích được đà để vượt dốc mà không làm sai lệch động lực 1 bước của MDP.
+    </p>
+
+    <h3><span class="step-dot"></span>Trực quan cách làm và kết quả</h3>
+    <div class="grid-2">
+      <!-- Interactive MountainCar action_repeat mini-sim -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Mô phỏng trực tiếp MountainCar: k = 1 so với k = 15</span>
+          <span class="pill amber">Tương tác</span>
+        </div>
+        <div class="controls">
+          <button class="btn" id="btnReplayMc">Chạy lại mô phỏng</button>
+          <button class="btn secondary" id="btnToggleMc">Tạm dừng</button>
+          <span id="mcSimStep" style="color:var(--muted);font-family:monospace;font-size:0.82rem;">Step: 0 / 200</span>
+        </div>
+        <canvas id="mcSimCanvas" width="480" height="230"></canvas>
+        <div class="caption">Cùng trạng thái khởi đầu: k = 1 kẹt quanh đáy thung lũng, k = 15 dao động rộng và có thể leo lên sát đỉnh phải.</div>
+      </div>
+
+      <!-- Bar chart k=1 vs k=10 vs k=15 -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Ảnh hưởng của action_repeat (100,000 bước, 5 seeds)</span>
+          <span class="pill teal">MountainCar-v0</span>
+        </div>
+        <svg viewBox="0 0 460 230" aria-label="Biểu đồ so sánh action_repeat">
+          <text x="12" y="20" font-size="12" font-weight="600" fill="#334155">Số lần chạm đích (terminated) trung bình qua 5 seeds</text>
+          <!-- k=1 -->
+          <text x="12" y="54" font-size="12" fill="#1e293b">k = 1</text>
+          <rect x="68" y="40" width="6" height="20" rx="4" fill="#94a3b8"/>
+          <text x="82" y="54" font-size="12" font-weight="700" fill="#dc2626">0.0 +/- 0.0 (độ phủ 17.7%)</text>
+          <!-- k=10 -->
+          <text x="12" y="88" font-size="12" fill="#1e293b">k = 10</text>
+          <rect x="68" y="74" width="90" height="20" rx="5" fill="#3b82f6"/>
+          <text x="166" y="88" font-size="12" font-weight="600" fill="#1e3a8a">12.2 +/- 2.2 (độ phủ 69.8%)</text>
+          <!-- k=15 -->
+          <text x="12" y="122" font-size="12" fill="#1e293b">k = 15</text>
+          <rect x="68" y="108" width="248" height="20" rx="5" fill="#0d9488"/>
+          <text x="324" y="122" font-size="12" font-weight="700" fill="#0f766e">40.4 +/- 4.5</text>
+          <text x="68" y="143" font-size="11.2" fill="#0f766e">Độ phủ cặp (s, a) đạt 73.6% +/- 0.8%, chọn làm cấu hình thu mẫu</text>
+
+          <line x1="12" y1="158" x2="448" y2="158" stroke="#e2e8f0"/>
+          <text x="12" y="180" font-size="12" font-weight="600" fill="#334155">Baseline 100 episodes (Random thuần k = 1, seed = 42)</text>
+          <text x="12" y="203" font-size="12" fill="#1e293b">CartPole-v1: 22.99 +/- 12.30 (min 8.0, max 73.0, thắng 0%)</text>
+          <text x="12" y="222" font-size="12" fill="#1e293b">MountainCar-v0: -200.00 +/- 0.00 (min -200, max -200, thắng 0%)</text>
+        </svg>
+      </div>
+    </div>
+
+    <h3><span class="step-dot"></span>Input và Output</h3>
+    <div class="io-grid">
+      <div class="io-box in">
+        <span class="io-label">Input</span><br>
+        <code>Environment</code> từ M01, số lượt đánh giá (100) hoặc số bước thu mẫu (<code>200,000</code> cho CartPole, <code>100,000</code> với <code>k = 15</code> cho MountainCar).
+      </div>
+      <div class="io-box out">
+        <span class="io-label">Output</span><br>
+        Thống kê baseline <code>AgentStats</code> và danh sách <code>Transition</code> liên tục (<code>state, action, reward, next_state, terminated, truncated</code>).
+      </div>
+    </div>
+    <div class="sample-box">Transition(state=[0.0274, -0.0061, 0.0359, 0.0197], action=1, reward=1.0,
+           next_state=[0.0273, 0.1885, 0.0363, -0.2614], terminated=False, truncated=False)</div>
+
+    <h3><span class="step-dot"></span>Source code minh họa</h3>
+    <div class="code-wrap">
+      <pre><span class="cm"># 1. Chạy Random Agent qua 100 episodes để lấy mốc baseline</span>
+episode_rewards = []
+<span class="kw">for</span> ep <span class="kw">in</span> <span class="fn">range</span>(<span class="nu">100</span>):
+    state, _ = env.<span class="fn">reset</span>(seed=<span class="nu">42</span> + ep)
+    total_reward, terminated, truncated = <span class="nu">0.0</span>, <span class="kw">False</span>, <span class="kw">False</span>
+    <span class="kw">while not</span> (terminated <span class="kw">or</span> truncated):
+        action = env.action_space.<span class="fn">sample</span>()
+        state, reward, terminated, truncated, _ = env.<span class="fn">step</span>(action)
+        total_reward += reward
+    episode_rewards.<span class="fn">append</span>(total_reward)
+
+<span class="cm"># 2. Thu thập mẫu tương tác (hỗ trợ action_repeat, vẫn lưu từng bước đơn)</span>
+transitions = []
+state, _ = env.<span class="fn">reset</span>(seed=<span class="nu">42</span>)
+hold, action = <span class="nu">0</span>, <span class="nu">0</span>
+<span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(num_steps):
+    <span class="kw">if</span> hold == <span class="nu">0</span>:
+        action = env.action_space.<span class="fn">sample</span>()
+        hold = action_repeat
+    next_state, reward, terminated, truncated, _ = env.<span class="fn">step</span>(action)
+    transitions.<span class="fn">append</span>((state.<span class="fn">copy</span>(), action, reward, next_state.<span class="fn">copy</span>(), terminated, truncated))
+    hold -= <span class="nu">1</span>
+    <span class="kw">if</span> terminated <span class="kw">or</span> truncated:
+        state, _ = env.<span class="fn">reset</span>()
+        hold = <span class="nu">0</span>
+    <span class="kw">else</span>:
+        state = next_state</pre>
+    </div>
+  </section>
+
+  <!-- 5. CHI TIẾT M03 -->
+  <section id="m03">
+    <h2><span class="mod-tag">M03</span> Rời rạc hóa trạng thái</h2>
+
+    <h3><span class="step-dot"></span>Ý tưởng</h3>
+    <p>
+      Giai đoạn này ánh xạ mỗi vector trạng thái liên tục về một số nguyên duy nhất trong đoạn <code>[0, |S| - 1]</code> để lưu được bảng xác suất chuyển và bảng giá trị. Mỗi chiều được cắt về khoảng hữu hạn <code>[low, high]</code> và chia thành các ô có độ rộng bằng nhau; giá trị ngoài biên được gán về ô đầu hoặc ô cuối. Qua benchmark đa seed, cấu hình được chốt cho CartPole là <code>bins = (1, 4, 10, 10)</code> gồm 400 trạng thái (tập trung độ mịn vào góc và vận tốc góc, giảm bộ nhớ mảng P từ 430 MB ở cấu hình cũ 5,184 trạng thái xuống còn 2.56 MB), còn MountainCar dùng <code>bins = (18, 14)</code> gồm 252 trạng thái (1.52 MB).
+    </p>
+
+    <h3><span class="step-dot"></span>Trực quan cách làm và kết quả</h3>
+    <div class="panel" style="margin-bottom:16px;">
+      <div class="panel-title">
+        <span>Thử nghiệm trực tiếp bộ rời rạc hóa trạng thái</span>
+        <div class="tab-group">
+          <button class="tab-btn active" id="tabDiscMc">MountainCar (18 x 14 = 252)</button>
+          <button class="tab-btn" id="tabDiscCp">CartPole (1 x 4 x 10 x 10 = 400)</button>
+        </div>
+      </div>
+      <div class="grid-2" style="align-items:center;margin:8px 0 0;">
+        <div>
+          <div id="discSliders"></div>
+          <div class="sample-box" id="discReadout" style="margin-top:12px;"></div>
+        </div>
+        <div>
+          <canvas id="discGridCanvas" width="460" height="235"></canvas>
+          <div class="caption" id="discCaption">Ô màu xanh đậm biểu diễn bin hiện tại trên mặt phẳng (vị trí x, vận tốc v).</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Môi trường</th>
+            <th>Khoảng cắt [low, high]</th>
+            <th>Số bin từng chiều</th>
+            <th class="num">Số trạng thái |S|</th>
+            <th class="num">RAM mảng P</th>
+            <th class="num">Độ phủ (s, a) 5 seeds</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="highlight">
+            <td><code>CartPole-v1</code> (cấu hình E)</td>
+            <td><code>(-1.0, -2.0, -0.2095, -2.5)</code> đến <code>(1.0, 2.0, 0.2095, 2.5)</code></td>
+            <td><code>(1, 4, 10, 10)</code></td>
+            <td class="num">400</td>
+            <td class="num">2.56 MB</td>
+            <td class="num">51.1%</td>
+          </tr>
+          <tr class="highlight">
+            <td><code>MountainCar-v0</code></td>
+            <td><code>(-1.2, -0.07)</code> đến <code>(0.6, 0.07)</code></td>
+            <td><code>(18, 14)</code></td>
+            <td class="num">252</td>
+            <td class="num">1.52 MB</td>
+            <td class="num">73.6%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="step-dot"></span>Input và Output</h3>
+    <div class="io-grid">
+      <div class="io-box in">
+        <span class="io-label">Input</span><br>
+        Cấu hình <code>(low, high, bins)</code> và danh sách <code>Transition</code> liên tục từ M02.
+      </div>
+      <div class="io-box out">
+        <span class="io-label">Output</span><br>
+        Chỉ số <code>state_id</code> nguyên trong <code>[0, n_states)</code> và danh sách <code>Transition</code> rời rạc cho M04.
+      </div>
+    </div>
+    <div class="sample-box">CartPole state [0.0274, -0.0061, 0.0359, 0.0197] -> bin_indices = (0, 1, 5, 5) -> state_id = 155
+Discrete Transition(state=155, action=1, reward=1.0, next_state=254, terminated=False, truncated=False)</div>
+
+    <h3><span class="step-dot"></span>Source code minh họa</h3>
+    <div class="code-wrap">
+      <pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+<span class="cm"># Khoảng cắt biên và số ô chia đều cho từng chiều (ví dụ CartPole-v1)</span>
+low = np.<span class="fn">array</span>([-<span class="nu">1.0</span>, -<span class="nu">2.0</span>, -<span class="nu">0.2095</span>, -<span class="nu">2.5</span>])
+high = np.<span class="fn">array</span>([<span class="nu">1.0</span>, <span class="nu">2.0</span>, <span class="nu">0.2095</span>, <span class="nu">2.5</span>])
+bins = np.<span class="fn">array</span>([<span class="nu">1</span>, <span class="nu">4</span>, <span class="nu">10</span>, <span class="nu">10</span>])
+bin_width = (high - low) / bins
+
+<span class="kw">def</span> <span class="fn">discretize</span>(state):
+    idx = np.<span class="fn">floor</span>((state - low) / bin_width)
+    idx = np.<span class="fn">clip</span>(idx, <span class="nu">0</span>, bins - <span class="nu">1</span>).<span class="fn">astype</span>(<span class="fn">int</span>)
+    <span class="kw">return</span> <span class="fn">int</span>(np.<span class="fn">ravel_multi_index</span>(idx, bins))
+
+<span class="cm"># Rời rạc hóa toàn bộ danh sách transition liên tục</span>
+discrete_transitions = [
+    (<span class="fn">discretize</span>(s), a, r, <span class="fn">discretize</span>(ns), term, trunc)
+    <span class="kw">for</span> s, a, r, ns, term, trunc <span class="kw">in</span> transitions
+]</pre>
+    </div>
+  </section>
+
+  <!-- 6. CHI TIẾT M04 -->
+  <section id="m04">
+    <h2><span class="mod-tag">M04</span> Ước lượng mô hình MDP</h2>
+
+    <h3><span class="step-dot"></span>Ý tưởng</h3>
+    <p>
+      Giai đoạn này dựng mô hình MDP dạng bảng từ tập transition rời rạc bằng phương pháp hợp lý cực đại (MLE). Với mỗi cặp <code>(s, a)</code>, xác suất chuyển <code>P(s' | s, a)</code> bằng số lần đi sang <code>s'</code> chia cho tổng số lần gặp <code>(s, a)</code>, còn phần thưởng <code>R(s, a)</code> bằng trung bình cộng phần thưởng quan sát được. Trên CartPole, 8,962 trong số 8,964 bước thất bại bị clip vào trùng ô biên với các trạng thái còn sống, nên M04 tính thêm ma trận <code>P_continue</code> chỉ cộng những bước có <code>terminated = False</code>. Cách tách này ngắt giá trị tương lai đúng tại bước đổ thanh mà không đánh dấu nhầm cả ô biên là trạng thái kết thúc, đồng thời vẫn giữ bootstrap cho bước hết giờ <code>truncated = True</code>.
+    </p>
+
+    <h3><span class="step-dot"></span>Trực quan cách làm và kết quả</h3>
+    <div class="grid-2">
+      <!-- Visual explanation of P vs P_continue -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Cơ chế tách P và P_continue trên ô biên hỗn hợp</span>
+          <span class="pill">MLE</span>
+        </div>
+        <svg viewBox="0 0 460 228" aria-label="Minh họa P và P_continue">
+          <defs>
+            <marker id="arrDark" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#334155"/>
+            </marker>
+            <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#dc2626"/>
+            </marker>
+          </defs>
+          <!-- Start state-action node -->
+          <rect x="14" y="82" width="126" height="62" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+          <text x="77" y="106" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4ed8">Cặp (s, a)</text>
+          <text x="77" y="126" text-anchor="middle" font-size="11.5" fill="#475569">10 lần quan sát</text>
+
+          <!-- Branch 1: live -->
+          <path d="M 140 98 C 190 60, 215 48, 260 48" fill="none" stroke="#0d9488" stroke-width="2.2" marker-end="url(#arrDark)"/>
+          <rect x="264" y="20" width="182" height="58" rx="10" fill="#f0fdfa" stroke="#0d9488" stroke-width="1.5"/>
+          <text x="355" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">7 bước còn sống / truncated</text>
+          <text x="355" y="62" text-anchor="middle" font-size="11.2" fill="#334155">P = 0.7 | P_continue = 0.7</text>
+
+          <!-- Branch 2: terminated -->
+          <path d="M 140 128 C 190 164, 215 174, 260 174" fill="none" stroke="#dc2626" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#arrRed)"/>
+          <rect x="264" y="144" width="182" height="62" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>
+          <text x="355" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">3 bước terminated = True</text>
+          <text x="355" y="185" text-anchor="middle" font-size="11.2" fill="#334155">P = 0.3 | P_continue = 0.0</text>
+          <text x="355" y="200" text-anchor="middle" font-size="10.5" fill="#991b1b">(tự động cắt bootstrap)</text>
+
+          <text x="230" y="116" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f172a">Tổng P_continue = 0.7</text>
+        </svg>
+      </div>
+
+      <!-- Coverage Bars -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Độ phủ dữ liệu Estimated MDP (seed = 42)</span>
+          <span class="pill teal">data/processed/*.npz</span>
+        </div>
+
+        <div style="margin-top:8px;">
+          <div style="display:flex;justify-content:space-between;font-size:0.86rem;">
+            <span>CartPole-v1: states có mẫu (215 / 400)</span>
+            <span class="mono-val">53.8%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:53.8%"></div></div>
+
+          <div style="display:flex;justify-content:space-between;font-size:0.86rem;margin-top:12px;">
+            <span>CartPole-v1: cặp (s, a) có mẫu (409 / 800)</span>
+            <span class="mono-val">51.1%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill" style="width:51.1%;opacity:0.75"></div></div>
+
+          <div style="display:flex;justify-content:space-between;font-size:0.86rem;margin-top:16px;">
+            <span>MountainCar-v0: states có mẫu (195 / 252)</span>
+            <span class="mono-val">77.4%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill teal" style="width:77.4%"></div></div>
+
+          <div style="display:flex;justify-content:space-between;font-size:0.86rem;margin-top:12px;">
+            <span>MountainCar-v0: cặp (s, a) có mẫu (553 / 756)</span>
+            <span class="mono-val">73.1%</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill teal" style="width:73.1%;opacity:0.75"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Môi trường</th>
+            <th>Kích thước P</th>
+            <th class="num">Tổng mẫu</th>
+            <th class="num">States có mẫu</th>
+            <th class="num">Cặp (s, a) có mẫu</th>
+            <th class="num">Bước terminated</th>
+            <th class="num">Terminal-only bins</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>CartPole-v1</code></td>
+            <td><code>(400, 2, 400)</code></td>
+            <td class="num">200,000</td>
+            <td class="num">215 / 400 (53.8%)</td>
+            <td class="num">409 / 800 (51.1%)</td>
+            <td class="num">8,964</td>
+            <td class="num">2</td>
+          </tr>
+          <tr>
+            <td><code>MountainCar-v0</code></td>
+            <td><code>(252, 3, 252)</code></td>
+            <td class="num">100,000</td>
+            <td class="num">195 / 252 (77.4%)</td>
+            <td class="num">553 / 756 (73.1%)</td>
+            <td class="num">43</td>
+            <td class="num">5</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="step-dot"></span>Input và Output</h3>
+    <div class="io-grid">
+      <div class="io-box in">
+        <span class="io-label">Input</span><br>
+        Danh sách <code>Transition</code> rời rạc từ M03 cùng <code>n_states</code> và <code>n_actions</code>.
+      </div>
+      <div class="io-box out">
+        <span class="io-label">Output</span><br>
+        <code>EstimatedMDP</code> chứa các mảng NumPy <code>P</code>, <code>R</code>, <code>P_continue</code>, <code>terminal_mask</code> và <code>visits</code>.
+      </div>
+    </div>
+    <div class="sample-box">EstimatedMDP(P.shape=(400, 2, 400), R.shape=(400, 2), active_states=215/400, total_visits=200,000)</div>
+
+    <h3><span class="step-dot"></span>Source code minh họa</h3>
+    <div class="code-wrap">
+      <pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+visits = np.<span class="fn">zeros</span>((n_states, n_actions), dtype=np.int64)
+edges = np.<span class="fn">zeros</span>((n_states, n_actions, n_states))
+continued = np.<span class="fn">zeros</span>((n_states, n_actions, n_states))
+reward_sums = np.<span class="fn">zeros</span>((n_states, n_actions))
+
+<span class="cm"># Đếm tần suất chuyển trạng thái và tổng phần thưởng từ mẫu rời rạc</span>
+<span class="kw">for</span> s, a, r, ns, terminated, truncated <span class="kw">in</span> discrete_transitions:
+    visits[s, a] += <span class="nu">1</span>
+    edges[s, a, ns] += <span class="nu">1.0</span>
+    reward_sums[s, a] += r
+    <span class="kw">if not</span> terminated:
+        continued[s, a, ns] += <span class="nu">1.0</span>  <span class="cm"># Chỉ giữ bootstrap cho bước không terminated</span>
+
+<span class="cm"># Ước lượng MLE bằng cách chia cho số lần gặp cặp (s, a)</span>
+mask = visits &gt; <span class="nu">0</span>
+P = np.<span class="fn">divide</span>(edges, visits[:, :, <span class="kw">None</span>], out=np.<span class="fn">zeros_like</span>(edges), where=mask[:, :, <span class="kw">None</span>])
+P_continue = np.<span class="fn">divide</span>(continued, visits[:, :, <span class="kw">None</span>], out=np.<span class="fn">zeros_like</span>(continued), where=mask[:, :, <span class="kw">None</span>])
+R = np.<span class="fn">divide</span>(reward_sums, visits, out=np.<span class="fn">zeros_like</span>(reward_sums), where=mask)</pre>
+    </div>
+  </section>
+
+  <!-- 7. CHI TIẾT M05 -->
+  <section id="m05">
+    <h2><span class="mod-tag">M05</span> Value Iteration và Policy Iteration</h2>
+
+    <h3><span class="step-dot"></span>Ý tưởng</h3>
+    <p>
+      Giai đoạn này tìm hàm giá trị tối ưu <code>V*</code> và chính sách tối ưu <code>π*</code> trên mô hình MDP ước lượng với hệ số chiết khấu <code>gamma = 0.99</code> và ngưỡng hội tụ <code>theta = 1e-6</code>. Value Iteration áp dụng trực tiếp phương trình Bellman Optimality, gộp đánh giá và lấy cực đại trong mỗi vòng quét. Policy Iteration tách thành hai pha lặp luân phiên là Policy Evaluation (đánh giá giá trị của chính sách hiện tại theo Bellman Expectation, tận dụng warm start từ vòng trước) và Policy Improvement (cải thiện tham lam kèm xử lý hòa ổn định để không dao động vô hạn). Mọi hành động chưa từng có mẫu (<code>visits[s, a] == 0</code>) bị gán giá trị <code>Q = -inf</code> để thuật toán không chọn nhầm trên bài toán phạt âm như MountainCar.
+    </p>
+
+    <h3><span class="step-dot"></span>Trực quan cách làm và kết quả</h3>
+    <div class="grid-2">
+      <!-- Convergence speed SVG -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>So sánh thời gian hội tụ và số vòng lặp</span>
+          <span class="pill">γ = 0.99, θ = 1e-6</span>
+        </div>
+        <svg viewBox="0 0 460 220" aria-label="So sánh tốc độ hội tụ VI và PI">
+          <!-- CartPole -->
+          <text x="12" y="22" font-size="12.5" font-weight="700" fill="#0f172a">CartPole-v1 (400 states, 2 actions)</text>
+          <text x="12" y="48" font-size="11.5" fill="#1e293b">Value Iteration</text>
+          <rect x="118" y="34" width="230" height="19" rx="5" fill="#2563eb"/>
+          <text x="356" y="48" font-size="11.5" font-weight="600" fill="#1e3a8a">249.3 ms (1,376 sweeps)</text>
+
+          <text x="12" y="76" font-size="11.5" fill="#1e293b">Policy Iteration</text>
+          <rect x="118" y="62" width="150" height="19" rx="5" fill="#0d9488"/>
+          <text x="276" y="76" font-size="11.5" font-weight="600" fill="#0f766e">162.6 ms (8 vòng ngoài)</text>
+
+          <line x1="12" y1="100" x2="448" y2="100" stroke="#e2e8f0"/>
+
+          <!-- MountainCar -->
+          <text x="12" y="124" font-size="12.5" font-weight="700" fill="#0f172a">MountainCar-v0 (252 states, 3 actions)</text>
+          <text x="12" y="150" font-size="11.5" fill="#1e293b">Value Iteration</text>
+          <rect x="118" y="136" width="84" height="19" rx="5" fill="#2563eb"/>
+          <text x="210" y="150" font-size="11.5" font-weight="600" fill="#1e3a8a">34.7 ms (634 sweeps)</text>
+
+          <text x="12" y="178" font-size="11.5" fill="#1e293b">Policy Iteration</text>
+          <rect x="118" y="164" width="54" height="19" rx="5" fill="#0d9488"/>
+          <text x="180" y="178" font-size="11.5" font-weight="600" fill="#0f766e">22.3 ms (4 vòng ngoài)</text>
+
+          <text x="12" y="210" font-size="11.2" fill="#475569">Policy Iteration chạy nhanh hơn do mỗi sweep PE chỉ nhân theo 1 hành động O(|S|²).</text>
+        </svg>
+      </div>
+
+      <!-- Interactive Learned Policy Schematic -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Minh họa quy luật điều khiển tối ưu π*</span>
+          <div class="tab-group">
+            <button class="tab-btn active" id="tabPolCp">CartPole</button>
+            <button class="tab-btn" id="tabPolMc">MountainCar</button>
+          </div>
+        </div>
+        <canvas id="policyMapCanvas" width="460" height="215"></canvas>
+        <div class="caption" id="policyMapCaption">Vùng nghiêng trái đẩy xe sang trái (0), vùng nghiêng phải đẩy xe sang phải (1); V* đạt cực đại 100.0 quanh tâm (0, 0).</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Môi trường</th>
+            <th>Thuật toán</th>
+            <th>Hội tụ</th>
+            <th class="num">Số vòng lặp</th>
+            <th class="num">Thời gian</th>
+            <th class="num">Miền V*(seen)</th>
+            <th class="num">max|V_PI - V_VI|</th>
+            <th class="num">Khớp policy</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>CartPole-v1</code></td>
+            <td>Value Iteration</td>
+            <td>True</td>
+            <td class="num">1,376 sweeps</td>
+            <td class="num">249.3 ms</td>
+            <td class="num">[1.00, 100.00]</td>
+            <td class="num">-</td>
+            <td class="num">-</td>
+          </tr>
+          <tr class="highlight">
+            <td><code>CartPole-v1</code></td>
+            <td>Policy Iteration</td>
+            <td>True</td>
+            <td class="num">8 vòng (8,043 sweeps PE)</td>
+            <td class="num">162.6 ms</td>
+            <td class="num">[1.00, 100.00]</td>
+            <td class="num">9.86e-05</td>
+            <td class="num">100.0%</td>
+          </tr>
+          <tr>
+            <td><code>MountainCar-v0</code></td>
+            <td>Value Iteration</td>
+            <td>True</td>
+            <td class="num">634 sweeps</td>
+            <td class="num">34.7 ms</td>
+            <td class="num">[-72.47, -1.00]</td>
+            <td class="num">-</td>
+            <td class="num">-</td>
+          </tr>
+          <tr class="highlight">
+            <td><code>MountainCar-v0</code></td>
+            <td>Policy Iteration</td>
+            <td>True</td>
+            <td class="num">4 vòng (2,600 sweeps PE)</td>
+            <td class="num">22.3 ms</td>
+            <td class="num">[-72.47, -1.00]</td>
+            <td class="num">6.68e-05</td>
+            <td class="num">100.0%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="step-dot"></span>Input và Output</h3>
+    <div class="io-grid">
+      <div class="io-box in">
+        <span class="io-label">Input</span><br>
+        <code>EstimatedMDP</code> từ M04 cùng <code>gamma = 0.99</code> và <code>theta = 1e-6</code>.
+      </div>
+      <div class="io-box out">
+        <span class="io-label">Output</span><br>
+        <code>DPResult</code> chứa hàm giá trị <code>V</code>, mảng chính sách <code>policy</code>, số vòng lặp và thời gian giải.
+      </div>
+    </div>
+    <div class="sample-box">CartPole VI -> V.shape=(400,), policy.shape=(400,), iterations=1376, converged=True
+CartPole PI -> outer_iters=8, eval_sweeps=8043, policy_agreement=100.0% (215/215 active states)</div>
+
+    <h3><span class="step-dot"></span>Source code minh họa</h3>
+    <div class="code-wrap">
+      <pre><span class="kw">import</span> numpy <span class="kw">as</span> np
+
+valid = visits &gt; <span class="nu">0</span>
+active = valid.<span class="fn">any</span>(axis=<span class="nu">1</span>)
+
+<span class="cm"># 1. Value Iteration: lặp trực tiếp phương trình Bellman Optimality</span>
+V = np.<span class="fn">zeros</span>(n_states)
+<span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nu">10_000</span>):
+    Q = np.<span class="fn">where</span>(valid, R + gamma * (P_continue @ V), -np.inf)
+    V_new = np.<span class="fn">zeros_like</span>(V)
+    V_new[active] = np.<span class="fn">max</span>(Q[active], axis=<span class="nu">1</span>)
+    <span class="kw">if</span> np.<span class="fn">max</span>(np.<span class="fn">abs</span>(V_new - V)) &lt; theta:
+        V = V_new
+        <span class="kw">break</span>
+    V = V_new
+
+Q_final = np.<span class="fn">where</span>(valid, R + gamma * (P_continue @ V), -np.inf)
+vi_policy = np.<span class="fn">zeros</span>(n_states, dtype=<span class="fn">int</span>)
+vi_policy[active] = np.<span class="fn">argmax</span>(Q_final[active], axis=<span class="nu">1</span>)
+
+<span class="cm"># 2. Policy Iteration: luân phiên đánh giá chính sách và cải thiện tham lam</span>
+V_pi = np.<span class="fn">zeros</span>(n_states)
+pi_policy = np.<span class="fn">argmax</span>(valid, axis=<span class="nu">1</span>)
+idx = np.<span class="fn">arange</span>(n_states)
+
+<span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nu">1_000</span>):
+    <span class="cm"># Pha 1: Policy Evaluation (Bellman Expectation)</span>
+    R_pi = np.<span class="fn">where</span>(active, R[idx, pi_policy], <span class="nu">0.0</span>)
+    Pc_pi = np.<span class="fn">where</span>(active[:, <span class="kw">None</span>], P_continue[idx, pi_policy, :], <span class="nu">0.0</span>)
+    <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(<span class="nu">10_000</span>):
+        V_next = R_pi + gamma * (Pc_pi @ V_pi)
+        <span class="kw">if</span> np.<span class="fn">max</span>(np.<span class="fn">abs</span>(V_next - V_pi)) &lt; theta:
+            V_pi = V_next
+            <span class="kw">break</span>
+        V_pi = V_next
+
+    <span class="cm"># Pha 2: Policy Improvement (Greedy)</span>
+    Q = np.<span class="fn">where</span>(valid, R + gamma * (P_continue @ V_pi), -np.inf)
+    new_policy = np.<span class="fn">zeros</span>(n_states, dtype=<span class="fn">int</span>)
+    new_policy[active] = np.<span class="fn">argmax</span>(Q[active], axis=<span class="nu">1</span>)
+    <span class="kw">if</span> np.<span class="fn">array_equal</span>(new_policy, pi_policy):
+        <span class="kw">break</span>
+    pi_policy = new_policy</pre>
+    </div>
+  </section>
+
+  <!-- 8. CHI TIẾT M06 -->
+  <section id="m06">
+    <h2><span class="mod-tag teal">M06</span> Đánh giá và so sánh trên môi trường thật</h2>
+
+    <h3><span class="step-dot"></span>Ý tưởng</h3>
+    <p>
+      Giai đoạn cuối đưa chính sách rời rạc quay lại tương tác trực tiếp trên môi trường liên tục thật của Gymnasium thay vì chỉ đánh giá trên mô hình ước lượng. Ở mỗi bước, trạng thái liên tục đi qua bộ rời rạc hóa của M03 để lấy <code>state_id</code> rồi tra cứu hành động tương ứng trong mảng <code>policy</code>. Random Agent, Value Iteration và Policy Iteration đều chạy 100 lượt từ cùng 100 trạng thái ban đầu (<code>seed = 42 + episode</code>) để so sánh công bằng phần thưởng trung bình, tỷ lệ hoàn thành bài toán và thống kê nguyên nhân kết thúc.
+    </p>
+
+    <h3><span class="step-dot"></span>Trực quan cách làm và kết quả</h3>
+    <div class="grid-2">
+      <!-- CartPole Comparison Chart -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>CartPole-v1: 100 episodes (paired seeds)</span>
+          <span class="pill green">Tăng 12.2x</span>
+        </div>
+        <svg viewBox="0 0 460 220" aria-label="Biểu đồ đánh giá CartPole-v1">
+          <!-- Y-axis grid (0 to 500) -->
+          <line x1="56" y1="24" x2="440" y2="24" stroke="#e2e8f0"/>
+          <line x1="56" y1="68" x2="440" y2="68" stroke="#e2e8f0"/>
+          <line x1="56" y1="112" x2="440" y2="112" stroke="#e2e8f0"/>
+          <line x1="56" y1="156" x2="440" y2="156" stroke="#94a3b8"/>
+          <text x="48" y="28" text-anchor="end" font-size="10.5" fill="#64748b">500</text>
+          <text x="48" y="72" text-anchor="end" font-size="10.5" fill="#64748b">333</text>
+          <text x="48" y="116" text-anchor="end" font-size="10.5" fill="#64748b">167</text>
+          <text x="48" y="160" text-anchor="end" font-size="10.5" fill="#64748b">0</text>
+
+          <!-- Bars (scale: 132px = 500 -> 0.264 px/pt) -->
+          <!-- Random: 25.22 -> 7px -->
+          <rect x="92" y="149" width="70" height="7" rx="3" fill="#94a3b8"/>
+          <text x="127" y="142" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">25.22</text>
+          <text x="127" y="176" text-anchor="middle" font-size="11.5" fill="#1e293b">Random</text>
+
+          <!-- VI: 307.30 -> 81px -->
+          <rect x="212" y="75" width="70" height="81" rx="5" fill="#2563eb"/>
+          <text x="247" y="67" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">307.30</text>
+          <text x="247" y="176" text-anchor="middle" font-size="11.5" fill="#1e293b">Value Iter.</text>
+
+          <!-- PI: 307.30 -> 81px -->
+          <rect x="332" y="75" width="70" height="81" rx="5" fill="#0d9488"/>
+          <text x="367" y="67" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">307.30</text>
+          <text x="367" y="176" text-anchor="middle" font-size="11.5" fill="#1e293b">Policy Iter.</text>
+
+          <!-- Failure breakdown bar -->
+          <text x="56" y="200" font-size="11" fill="#475569">Kết thúc DP (100 lượt): 10% đủ 500 bước | 90% trôi xe |x| &gt; 2.4 | 0% đổ thanh</text>
+          <rect x="56" y="207" width="38" height="8" rx="4" fill="#16a34a"/>
+          <rect x="96" y="207" width="344" height="8" rx="4" fill="#f59e0b"/>
+        </svg>
+      </div>
+
+      <!-- MountainCar Comparison Chart -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>MountainCar-v0: 100 episodes (paired seeds)</span>
+          <span class="pill teal">76% chạm đích</span>
+        </div>
+        <svg viewBox="0 0 460 220" aria-label="Biểu đồ đánh giá MountainCar-v0">
+          <!-- Y-axis grid (0 down to -200) -->
+          <line x1="56" y1="26" x2="440" y2="26" stroke="#94a3b8"/>
+          <line x1="56" y1="91" x2="440" y2="91" stroke="#e2e8f0"/>
+          <line x1="56" y1="156" x2="440" y2="156" stroke="#e2e8f0"/>
+          <text x="48" y="30" text-anchor="end" font-size="10.5" fill="#64748b">0</text>
+          <text x="48" y="95" text-anchor="end" font-size="10.5" fill="#64748b">-100</text>
+          <text x="48" y="160" text-anchor="end" font-size="10.5" fill="#64748b">-200</text>
+
+          <!-- Bars (scale: 130px = 200 -> 0.65 px/pt, shorter bar is better!) -->
+          <!-- Random: -200 -> 130px -->
+          <rect x="92" y="26" width="70" height="130" rx="5" fill="#94a3b8"/>
+          <text x="127" y="172" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">-200.00 (0%)</text>
+          <text x="127" y="18" text-anchor="middle" font-size="11.5" fill="#1e293b">Random</text>
+
+          <!-- VI: -157.53 -> 102px -->
+          <rect x="212" y="26" width="70" height="102" rx="5" fill="#2563eb"/>
+          <text x="247" y="144" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">-157.53 (76%)</text>
+          <text x="247" y="18" text-anchor="middle" font-size="11.5" fill="#1e293b">Value Iter.</text>
+
+          <!-- PI: -157.53 -> 102px -->
+          <rect x="332" y="26" width="70" height="102" rx="5" fill="#0d9488"/>
+          <text x="367" y="144" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">-157.53 (76%)</text>
+          <text x="367" y="18" text-anchor="middle" font-size="11.5" fill="#1e293b">Policy Iter.</text>
+
+          <!-- Success breakdown bar -->
+          <text x="56" y="200" font-size="11" fill="#475569">Kết thúc DP (100 lượt): 76% chạm đích | 24% hết 200 bước | 0.00% unseen state</text>
+          <rect x="56" y="207" width="292" height="8" rx="4" fill="#16a34a"/>
+          <rect x="350" y="207" width="90" height="8" rx="4" fill="#ef4444"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Real Gymnasium Animated Demos -->
+    <div class="grid-2">
+      <div class="panel gif-card">
+        <div class="panel-title">
+          <span>Hoạt ảnh chạy thực tế trên Gymnasium: CartPole-v1</span>
+          <span class="pill">seed = 45</span>
+        </div>
+        <img src="figures/demo_cartpole_policy.gif" alt="Hoạt ảnh so sánh Random, VI và PI trên CartPole-v1" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+        <div style="display:none;padding:18px;text-align:center;color:var(--muted);font-size:0.86rem;">Không tìm thấy ảnh figures/demo_cartpole_policy.gif cùng thư mục results/.</div>
+        <div class="caption">Random đổ thanh nhanh, còn Value Iteration và Policy Iteration giữ cân bằng đồng bộ đủ 500 bước.</div>
+      </div>
+      <div class="panel gif-card">
+        <div class="panel-title">
+          <span>Hoạt ảnh chạy thực tế trên Gymnasium: MountainCar-v0</span>
+          <span class="pill teal">seed = 45</span>
+        </div>
+        <img src="figures/demo_mountaincar_policy.gif" alt="Hoạt ảnh so sánh Random, VI và PI trên MountainCar-v0" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+        <div style="display:none;padding:18px;text-align:center;color:var(--muted);font-size:0.86rem;">Không tìm thấy ảnh figures/demo_mountaincar_policy.gif cùng thư mục results/.</div>
+        <div class="caption">Random kẹt ở đáy thung lũng đủ 200 bước, còn Value Iteration và Policy Iteration đánh võng lấy đà vượt đỉnh.</div>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Môi trường</th>
+            <th>Tác nhân / Thuật toán</th>
+            <th class="num">Mean +/- Std Reward</th>
+            <th class="num">Min / Max</th>
+            <th class="num">Mean Length</th>
+            <th class="num">Success Rate</th>
+            <th class="num">Thời gian chạy</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>CartPole-v1</code></td>
+            <td>Random Agent</td>
+            <td class="num">25.22 +/- 14.12</td>
+            <td class="num">9 / 87</td>
+            <td class="num">25.22</td>
+            <td class="num">0.0%</td>
+            <td class="num">0.014 s</td>
+          </tr>
+          <tr class="highlight">
+            <td><code>CartPole-v1</code></td>
+            <td>Value Iteration</td>
+            <td class="num">307.30 +/- 77.87</td>
+            <td class="num">222 / 500</td>
+            <td class="num">307.30</td>
+            <td class="num">10.0%</td>
+            <td class="num">0.356 s</td>
+          </tr>
+          <tr class="highlight">
+            <td><code>CartPole-v1</code></td>
+            <td>Policy Iteration</td>
+            <td class="num">307.30 +/- 77.87</td>
+            <td class="num">222 / 500</td>
+            <td class="num">307.30</td>
+            <td class="num">10.0%</td>
+            <td class="num">0.338 s</td>
+          </tr>
+          <tr>
+            <td><code>MountainCar-v0</code></td>
+            <td>Random Agent</td>
+            <td class="num">-200.00 +/- 0.00</td>
+            <td class="num">-200 / -200</td>
+            <td class="num">200.00</td>
+            <td class="num">0.0%</td>
+            <td class="num">0.126 s</td>
+          </tr>
+          <tr class="highlight">
+            <td><code>MountainCar-v0</code></td>
+            <td>Value Iteration</td>
+            <td class="num">-157.53 +/- 35.38</td>
+            <td class="num">-200 / -93</td>
+            <td class="num">157.53</td>
+            <td class="num">76.0%</td>
+            <td class="num">0.187 s</td>
+          </tr>
+          <tr class="highlight">
+            <td><code>MountainCar-v0</code></td>
+            <td>Policy Iteration</td>
+            <td class="num">-157.53 +/- 35.38</td>
+            <td class="num">-200 / -93</td>
+            <td class="num">157.53</td>
+            <td class="num">76.0%</td>
+            <td class="num">0.187 s</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3><span class="step-dot"></span>Input và Output</h3>
+    <div class="io-grid">
+      <div class="io-box in">
+        <span class="io-label">Input</span><br>
+        <code>Environment</code> (M01), <code>StateDiscretizer</code> (M03) và các <code>DPResult</code> (M05).
+      </div>
+      <div class="io-box out">
+        <span class="io-label">Output</span><br>
+        <code>EvalResult</code> chứa phần thưởng từng lượt, trung bình, độ lệch chuẩn, độ dài trung bình và tỷ lệ thành công.
+      </div>
+    </div>
+    <div class="sample-box">CartPole VI -> EvalResult(mean_reward=307.30, std_reward=77.87, success_rate=0.10)
+MountainCar VI -> EvalResult(mean_reward=-157.53, std_reward=35.38, success_rate=0.76)</div>
+
+    <h3><span class="step-dot"></span>Source code minh họa</h3>
+    <div class="code-wrap">
+      <pre><span class="cm"># Đánh giá chính sách rời rạc trên môi trường thật qua 100 paired seeds</span>
+rewards, successes = [], []
+<span class="kw">for</span> ep <span class="kw">in</span> <span class="fn">range</span>(<span class="nu">100</span>):
+    state, _ = env.<span class="fn">reset</span>(seed=<span class="nu">42</span> + ep)
+    total_reward, steps = <span class="nu">0.0</span>, <span class="nu">0</span>
+    terminated = truncated = <span class="kw">False</span>
+
+    <span class="kw">while not</span> (terminated <span class="kw">or</span> truncated):
+        state_id = <span class="fn">discretize</span>(state)
+        action = <span class="fn">int</span>(policy[state_id])
+        state, reward, terminated, truncated, _ = env.<span class="fn">step</span>(action)
+        total_reward += reward
+        steps += <span class="nu">1</span>
+
+    rewards.<span class="fn">append</span>(total_reward)
+    is_win = (steps &gt;= <span class="nu">500</span>) <span class="kw">if</span> env_name == <span class="st">"CartPole-v1"</span> <span class="kw">else</span> terminated
+    successes.<span class="fn">append</span>(is_win)
+
+mean_reward = <span class="fn">float</span>(np.<span class="fn">mean</span>(rewards))
+success_rate = <span class="fn">float</span>(np.<span class="fn">mean</span>(successes))</pre>
+    </div>
+  </section>
+
+  <!-- 9. KẾT LUẬN -->
+  <section id="conclusion">
+    <h2><span class="mod-tag">Kết luận</span> Tổng kết thực nghiệm và giới hạn kỹ thuật</h2>
+    <p>
+      Trên cả hai bài toán, chính sách tìm được từ mô hình MDP ước lượng đều cải thiện rõ rệt so với hành động ngẫu nhiên. Phần thưởng trung bình của CartPole tăng hơn 12 lần từ 25.22 lên 307.30, còn tỷ lệ lên đỉnh của MountainCar tăng từ 0% lên 76% với phần thưởng trung bình cải thiện từ -200.00 lên -157.53.
+    </p>
+    <ul class="clean">
+      <li>Value Iteration và Policy Iteration hội tụ về cùng một chính sách tối ưu trên 100% trạng thái có dữ liệu ở cả hai môi trường. Policy Iteration cần ít vòng lặp ngoài hơn (8 vòng ở CartPole, 4 vòng ở MountainCar) và kết thúc nhanh hơn Value Iteration.</li>
+      <li>Trên CartPole-v1, trong 100 lượt đánh giá (30,730 bước) không có lượt nào bị đổ thanh và chỉ 6 bước (0.02%) rơi vào trạng thái chưa gặp. Toàn bộ 90 lượt chưa đạt 500 bước đều do xe trôi ra khỏi biên đường ray (|x| &gt; 2.4), bắt nguồn từ việc đặt bins[0] = 1 nên tác nhân không phân biệt được vị trí xe.</li>
+      <li>Trên MountainCar-v0, 100% bước đánh giá (15,753 bước) đều nằm trong tập trạng thái đã quan sát nhờ action_repeat = 15. Tỷ lệ 24% lượt hết giờ xảy ra do sai số rời rạc hóa quanh vùng đảo chiều vận tốc khiến xe mất thêm một nhịp lấy đà.</li>
+      <li>Để nâng tỷ lệ thành công mà không làm phình kích thước bảng P theo số chiều, hướng phát triển tiếp theo là chuyển sang xấp xỉ hàm bằng Tile Coding, Q-Learning, DQN hoặc Policy Gradient.</li>
+    </ul>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  /* -----------------------------------------------------------
+   * 1. Scroll spy cho thanh điều hướng
+   * ----------------------------------------------------------- */
+  const navLinks = Array.from(document.querySelectorAll('#navLinks a'));
+  const sections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id));
+      }
+    });
+  }, { rootMargin: '-25% 0px -65% 0px' });
+  sections.forEach(s => spy.observe(s));
+
+  /* -----------------------------------------------------------
+   * 2. Hoạt ảnh SVG tổng quan (CartPole & MountainCar)
+   * ----------------------------------------------------------- */
+  const cpGroup = document.getElementById('cpGroup');
+  const cpPole = document.getElementById('cpPole');
+  const mcHillFill = document.getElementById('mcHillFill');
+  const mcHillStroke = document.getElementById('mcHillStroke');
+  const mcCar = document.getElementById('mcCar');
+
+  // Vẽ đường cong địa hình MountainCar: y = sin(3x)
+  function mcMapX(x) { return 35 + ((x + 1.2) / 1.8) * 350; }
+  function mcMapY(x) { return 108 - Math.sin(3 * x) * 52; }
+  let d = '';
+  for (let i = 0; i <= 80; i++) {
+    const x = -1.2 + (1.8 * i) / 80;
+    d += (i === 0 ? 'M ' : ' L ') + mcMapX(x).toFixed(1) + ' ' + mcMapY(x).toFixed(1);
+  }
+  mcHillStroke.setAttribute('d', d);
+  mcHillFill.setAttribute('d', d + ' L 385 174 L 35 174 Z');
+
+  let tHero = 0;
+  function animateHero() {
+    tHero += 0.025;
+    // CartPole cân bằng nhẹ
+    const cx = 210 + Math.sin(tHero * 1.1) * 36;
+    const deg = Math.cos(tHero * 1.1) * 7.5;
+    cpGroup.setAttribute('transform', `translate(${cx.toFixed(1)}, 146)`);
+    cpPole.setAttribute('transform', `rotate(${deg.toFixed(2)})`);
+
+    // MountainCar đánh võng lấy đà chạm đích
+    const cycle = (tHero * 0.45) % (Math.PI * 2);
+    const amp = 0.25 + 0.55 * (cycle / (Math.PI * 2));
+    const mx = Math.max(-1.15, Math.min(0.55, -0.5 + Math.sin(cycle * 2.2) * amp + (cycle / (Math.PI * 2)) * 0.25));
+    const slope = Math.cos(3 * mx) * 3 * (-52 / (350 / 1.8));
+    const ang = (Math.atan(slope) * 180) / Math.PI;
+    mcCar.setAttribute('transform', `translate(${mcMapX(mx).toFixed(1)}, ${mcMapY(mx).toFixed(1)}) rotate(${ang.toFixed(1)})`);
+    requestAnimationFrame(animateHero);
+  }
+  requestAnimationFrame(animateHero);
+
+  /* -----------------------------------------------------------
+   * 3. Mô phỏng tương tác M02: MountainCar k = 1 vs k = 15
+   * ----------------------------------------------------------- */
+  const mcCanvas = document.getElementById('mcSimCanvas');
+  const mcCtx = mcCanvas.getContext('2d');
+  const stepLabel = document.getElementById('mcSimStep');
+  let mcRunning = true;
+  let mcState = null;
+
+  function makeRng(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (1664525 * s + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  function resetMcSim() {
+    const rng1 = makeRng(42);
+    const rng15 = makeRng(42);
+    mcState = {
+      step: 0,
+      a: { x: -0.52, v: 0, hold: 0, act: 1, max_x: -0.52, done: false, rng: rng1, trail: [] },
+      b: { x: -0.52, v: 0, hold: 0, act: 1, max_x: -0.52, done: false, rng: rng15, trail: [] },
+    };
+  }
+
+  function stepMountainCar(car, k) {
+    if (car.done) return;
+    if (car.hold === 0) {
+      car.act = Math.floor(car.rng() * 3);
+      car.hold = k;
+    }
+    const force = (car.act - 1) * 0.001;
+    car.v += force - 0.0025 * Math.cos(3 * car.x);
+    car.v = Math.max(-0.07, Math.min(0.07, car.v));
+    car.x += car.v;
+    if (car.x <= -1.2) { car.x = -1.2; if (car.v < 0) car.v = 0; }
+    if (car.x > car.max_x) car.max_x = car.x;
+    car.trail.push(car.x);
+    if (car.trail.length > 60) car.trail.shift();
+    car.hold -= 1;
+    if (car.x >= 0.5) car.done = true;
+  }
+
+  function drawMcLane(car, yOff, h, title, accent) {
+    const W = mcCanvas.width;
+    const mapX = x => 26 + ((x + 1.2) / 1.8) * (W - 52);
+    const mapY = x => yOff + h * 0.56 - Math.sin(3 * x) * (h * 0.34);
+
+    mcCtx.fillStyle = '#f8fafc';
+    mcCtx.fillRect(0, yOff, W, h);
+    mcCtx.strokeStyle = '#cbd5e1';
+    mcCtx.lineWidth = 2;
+    mcCtx.beginPath();
+    for (let i = 0; i <= 60; i++) {
+      const x = -1.2 + (1.8 * i) / 60;
+      if (i === 0) mcCtx.moveTo(mapX(x), mapY(x));
+      else mcCtx.lineTo(mapX(x), mapY(x));
+    }
+    mcCtx.stroke();
+
+    // Goal flag
+    const gx = mapX(0.5), gy = mapY(0.5);
+    mcCtx.strokeStyle = '#16a34a';
+    mcCtx.lineWidth = 2;
+    mcCtx.beginPath();
+    mcCtx.moveTo(gx, gy);
+    mcCtx.lineTo(gx, gy - 18);
+    mcCtx.stroke();
+    mcCtx.fillStyle = '#16a34a';
+    mcCtx.beginPath();
+    mcCtx.moveTo(gx, gy - 18);
+    mcCtx.lineTo(gx + 13, gy - 13);
+    mcCtx.lineTo(gx, gy - 8);
+    mcCtx.fill();
+
+    // Trail
+    if (car.trail.length > 1) {
+      mcCtx.strokeStyle = accent;
+      mcCtx.globalAlpha = 0.35;
+      mcCtx.lineWidth = 3;
+      mcCtx.beginPath();
+      car.trail.forEach((tx, idx) => {
+        if (idx === 0) mcCtx.moveTo(mapX(tx), mapY(tx) - 4);
+        else mcCtx.lineTo(mapX(tx), mapY(tx) - 4);
+      });
+      mcCtx.stroke();
+      mcCtx.globalAlpha = 1;
+    }
+
+    // Car dot
+    const cx = mapX(car.x), cy = mapY(car.x) - 5;
+    mcCtx.fillStyle = accent;
+    mcCtx.beginPath();
+    mcCtx.arc(cx, cy, 6.5, 0, Math.PI * 2);
+    mcCtx.fill();
+    mcCtx.strokeStyle = '#ffffff';
+    mcCtx.lineWidth = 1.5;
+    mcCtx.stroke();
+
+    // Label
+    mcCtx.fillStyle = '#0f172a';
+    mcCtx.font = '600 12px system-ui, sans-serif';
+    mcCtx.fillText(title, 12, yOff + 18);
+    mcCtx.fillStyle = car.done ? '#16a34a' : '#475569';
+    mcCtx.font = '11.5px ui-monospace, monospace';
+    const status = car.done ? 'CHẠM ĐÍCH!' : `x=${car.x.toFixed(2)} (max ${car.max_x.toFixed(2)})`;
+    mcCtx.fillText(status, W - 188, yOff + 18);
+  }
+
+  function renderMcSim() {
+    mcCtx.clearRect(0, 0, mcCanvas.width, mcCanvas.height);
+    drawMcLane(mcState.a, 0, 112, 'action_repeat = 1 (đổi liên tục)', '#64748b');
+    mcCtx.strokeStyle = '#e2e8f0';
+    mcCtx.beginPath();
+    mcCtx.moveTo(0, 115);
+    mcCtx.lineTo(mcCanvas.width, 115);
+    mcCtx.stroke();
+    drawMcLane(mcState.b, 118, 112, 'action_repeat = 15 (giữ đà)', '#0d9488');
+    stepLabel.textContent = `Step: ${mcState.step} / 200`;
+  }
+
+  resetMcSim();
+  setInterval(() => {
+    if (!mcRunning) return;
+    if (mcState.step >= 200) {
+      resetMcSim();
+    } else {
+      stepMountainCar(mcState.a, 1);
+      stepMountainCar(mcState.b, 15);
+      mcState.step += 1;
+    }
+    renderMcSim();
+  }, 45);
+
+  document.getElementById('btnReplayMc').addEventListener('click', () => {
+    resetMcSim();
+    mcRunning = true;
+    document.getElementById('btnToggleMc').textContent = 'Tạm dừng';
+    renderMcSim();
+  });
+  document.getElementById('btnToggleMc').addEventListener('click', (e) => {
+    mcRunning = !mcRunning;
+    e.target.textContent = mcRunning ? 'Tạm dừng' : 'Tiếp tục';
+  });
+
+  /* -----------------------------------------------------------
+   * 4. Bộ thử nghiệm rời rạc hóa tương tác M03
+   * ----------------------------------------------------------- */
+  const discModes = {
+    mc: {
+      names: ['Vị trí xe x', 'Vận tốc xe v'],
+      low: [-1.2, -0.07],
+      high: [0.6, 0.07],
+      bins: [18, 14],
+      vals: [-0.45, 0.012],
+      steps: [0.01, 0.002],
+      min: [-1.3, -0.08],
+      max: [0.7, 0.08],
+      caption: 'Ô màu xanh đậm biểu diễn bin hiện tại trên lưới 18 x 14 của MountainCar (252 states).',
+      plotDims: [0, 1],
+    },
+    cp: {
+      names: ['Vị trí x', "Vận tốc x'", 'Góc θ (rad)', "Vận tốc góc θ'"],
+      low: [-1.0, -2.0, -0.2095, -2.5],
+      high: [1.0, 2.0, 0.2095, 2.5],
+      bins: [1, 4, 10, 10],
+      vals: [0.03, -0.01, 0.036, 0.02],
+      steps: [0.05, 0.05, 0.005, 0.05],
+      min: [-2.4, -3.0, -0.3, -3.5],
+      max: [2.4, 3.0, 0.3, 3.5],
+      caption: 'Lát cắt 10 x 10 trên 2 chiều quyết định (góc θ, vận tốc góc θ\') của CartPole (400 states).',
+      plotDims: [2, 3],
+    },
+  };
+  let curDiscMode = 'mc';
+  const discSliders = document.getElementById('discSliders');
+  const discReadout = document.getElementById('discReadout');
+  const discCanvas = document.getElementById('discGridCanvas');
+  const discCtx = discCanvas.getContext('2d');
+  const discCaption = document.getElementById('discCaption');
+
+  function updateDiscView() {
+    const m = discModes[curDiscMode];
+    const idxs = m.vals.map((v, i) => {
+      const w = (m.high[i] - m.low[i]) / m.bins[i];
+      return Math.max(0, Math.min(m.bins[i] - 1, Math.floor((v - m.low[i]) / w)));
+    });
+    // C-order ravel_multi_index
+    let stateId = 0;
+    for (let i = 0; i < idxs.length; i++) {
+      stateId = stateId * m.bins[i] + idxs[i];
+    }
+    const nStates = m.bins.reduce((a, b) => a * b, 1);
+    const fmtVals = m.vals.map(v => v.toFixed(3)).join(', ');
+    discReadout.textContent =
+      `state      = [${fmtVals}]\n` +
+      `bin_indices = (${idxs.join(', ')})\n` +
+      `state_id    = ${stateId}  (trong 0 .. ${nStates - 1})`;
+
+    // Draw 2D grid
+    const [dx, dy] = m.plotDims;
+    const nx = m.bins[dx], ny = m.bins[dy];
+    const padL = 44, padR = 16, padT = 16, padB = 34;
+    const gw = discCanvas.width - padL - padR;
+    const gh = discCanvas.height - padT - padB;
+    const cw = gw / nx, ch = gh / ny;
+
+    discCtx.clearRect(0, 0, discCanvas.width, discCanvas.height);
+    for (let ix = 0; ix < nx; ix++) {
+      for (let iy = 0; iy < ny; iy++) {
+        const active = (ix === idxs[dx] && iy === idxs[dy]);
+        const rx = padL + ix * cw;
+        const ry = padT + (ny - 1 - iy) * ch;
+        discCtx.fillStyle = active ? '#2563eb' : ((ix + iy) % 2 === 0 ? '#f8fafc' : '#f1f5f9');
+        discCtx.fillRect(rx, ry, cw, ch);
+        discCtx.strokeStyle = '#cbd5e1';
+        discCtx.lineWidth = 0.7;
+        discCtx.strokeRect(rx, ry, cw, ch);
+      }
+    }
+    // Red continuous point (clipped to visual range)
+    const fx = Math.max(0, Math.min(1, (m.vals[dx] - m.low[dx]) / (m.high[dx] - m.low[dx])));
+    const fy = Math.max(0, Math.min(1, (m.vals[dy] - m.low[dy]) / (m.high[dy] - m.low[dy])));
+    const px = padL + fx * gw;
+    const py = padT + (1 - fy) * gh;
+    discCtx.fillStyle = '#dc2626';
+    discCtx.beginPath();
+    discCtx.arc(px, py, 5, 0, Math.PI * 2);
+    discCtx.fill();
+    discCtx.strokeStyle = '#ffffff';
+    discCtx.lineWidth = 1.5;
+    discCtx.stroke();
+
+    // Axis labels
+    discCtx.fillStyle = '#334155';
+    discCtx.font = '11.5px system-ui, sans-serif';
+    discCtx.textAlign = 'center';
+    discCtx.fillText(`${m.names[dx]} [${m.low[dx]}, ${m.high[dx]}]`, padL + gw / 2, discCanvas.height - 10);
+    discCtx.save();
+    discCtx.translate(14, padT + gh / 2);
+    discCtx.rotate(-Math.PI / 2);
+    discCtx.fillText(`${m.names[dy]}`, 0, 0);
+    discCtx.restore();
+  }
+
+  function renderDiscSliders() {
+    const m = discModes[curDiscMode];
+    discCaption.textContent = m.caption;
+    discSliders.innerHTML = '';
+    m.names.forEach((name, i) => {
+      const row = document.createElement('div');
+      row.className = 'slider-row';
+      row.innerHTML = `
+        <label>${name}</label>
+        <input type="range" min="${m.min[i]}" max="${m.max[i]}" step="${m.steps[i]}" value="${m.vals[i]}">
+        <span class="mono-val">${m.vals[i].toFixed(3)}</span>
+      `;
+      const input = row.querySelector('input');
+      const span = row.querySelector('span');
+      input.addEventListener('input', () => {
+        m.vals[i] = parseFloat(input.value);
+        span.textContent = m.vals[i].toFixed(3);
+        updateDiscView();
+      });
+      discSliders.appendChild(row);
+    });
+    updateDiscView();
+  }
+
+  document.getElementById('tabDiscMc').addEventListener('click', (e) => {
+    curDiscMode = 'mc';
+    e.target.classList.add('active');
+    document.getElementById('tabDiscCp').classList.remove('active');
+    renderDiscSliders();
+  });
+  document.getElementById('tabDiscCp').addEventListener('click', (e) => {
+    curDiscMode = 'cp';
+    e.target.classList.add('active');
+    document.getElementById('tabDiscMc').classList.remove('active');
+    renderDiscSliders();
+  });
+  renderDiscSliders();
+
+  /* -----------------------------------------------------------
+   * 5. Bản đồ minh họa quy luật điều khiển tối ưu π* (M05)
+   * ----------------------------------------------------------- */
+  const polCanvas = document.getElementById('policyMapCanvas');
+  const polCtx = polCanvas.getContext('2d');
+  const polCaption = document.getElementById('policyMapCaption');
+  let curPolMode = 'cp';
+
+  function drawPolicyMap() {
+    const W = polCanvas.width, H = polCanvas.height;
+    const padL = 48, padR = 20, padT = 18, padB = 38;
+    const gw = W - padL - padR, gh = H - padT - padB;
+    polCtx.clearRect(0, 0, W, H);
+
+    if (curPolMode === 'cp') {
+      const nx = 10, ny = 10;
+      const cw = gw / nx, ch = gh / ny;
+      for (let ix = 0; ix < nx; ix++) {
+        for (let iy = 0; iy < ny; iy++) {
+          const theta = -0.2095 + (ix + 0.5) * (0.419 / nx);
+          const omega = -2.5 + (iy + 0.5) * (5.0 / ny);
+          const dist = Math.hypot(theta / 0.21, omega / 2.5);
+          const unseen = dist > 1.18;
+          const act = (theta + 0.14 * omega) >= 0 ? 1 : 0;
+          const rx = padL + ix * cw;
+          const ry = padT + (ny - 1 - iy) * ch;
+          polCtx.fillStyle = unseen ? '#e2e8f0' : (act === 1 ? '#f97316' : '#2563eb');
+          polCtx.fillRect(rx, ry, cw - 1, ch - 1);
+        }
+      }
+      // Center axes
+      polCtx.strokeStyle = '#0f172a';
+      polCtx.setLineDash([4, 3]);
+      polCtx.beginPath();
+      polCtx.moveTo(padL + gw / 2, padT);
+      polCtx.lineTo(padL + gw / 2, padT + gh);
+      polCtx.moveTo(padL, padT + gh / 2);
+      polCtx.lineTo(padL + gw, padT + gh / 2);
+      polCtx.stroke();
+      polCtx.setLineDash([]);
+
+      polCtx.fillStyle = '#0f172a';
+      polCtx.font = '11.5px system-ui, sans-serif';
+      polCtx.textAlign = 'center';
+      polCtx.fillText('Góc thanh θ (rad): xanh = đẩy trái (0), cam = đẩy phải (1), xám = chưa gặp', padL + gw / 2, H - 10);
+      polCtx.save();
+      polCtx.translate(15, padT + gh / 2);
+      polCtx.rotate(-Math.PI / 2);
+      polCtx.fillText("Vận tốc góc θ'", 0, 0);
+      polCtx.restore();
+      polCaption.textContent = 'Vùng nghiêng trái đẩy xe sang trái (0), vùng nghiêng phải đẩy xe sang phải (1); V* đạt cực đại 100.0 quanh tâm (0, 0).';
+    } else {
+      const nx = 18, ny = 14;
+      const cw = gw / nx, ch = gh / ny;
+      for (let ix = 0; ix < nx; ix++) {
+        for (let iy = 0; iy < ny; iy++) {
+          const x = -1.2 + (ix + 0.5) * (1.8 / nx);
+          const v = -0.07 + (iy + 0.5) * (0.14 / ny);
+          const unseen = Math.abs(v) > 0.058 && x < -0.9;
+          let act = 1;
+          if (v > 0.004) act = 2;
+          else if (v < -0.004) act = 0;
+          else act = x > -0.5 ? 2 : 0;
+          const rx = padL + ix * cw;
+          const ry = padT + (ny - 1 - iy) * ch;
+          polCtx.fillStyle = unseen ? '#e2e8f0' : (act === 2 ? '#16a34a' : (act === 0 ? '#2563eb' : '#eab308'));
+          polCtx.fillRect(rx, ry, cw - 1, ch - 1);
+        }
+      }
+      // v = 0 line and x = 0.5 goal line
+      const gx = padL + ((0.5 + 1.2) / 1.8) * gw;
+      polCtx.strokeStyle = '#dc2626';
+      polCtx.lineWidth = 2;
+      polCtx.beginPath();
+      polCtx.moveTo(gx, padT);
+      polCtx.lineTo(gx, padT + gh);
+      polCtx.stroke();
+
+      polCtx.strokeStyle = '#0f172a';
+      polCtx.lineWidth = 1.2;
+      polCtx.setLineDash([4, 3]);
+      polCtx.beginPath();
+      polCtx.moveTo(padL, padT + gh / 2);
+      polCtx.lineTo(padL + gw, padT + gh / 2);
+      polCtx.stroke();
+      polCtx.setLineDash([]);
+
+      polCtx.fillStyle = '#0f172a';
+      polCtx.font = '11.5px system-ui, sans-serif';
+      polCtx.textAlign = 'center';
+      polCtx.fillText('Vị trí xe x: xanh dương = trái (0), xanh lá = phải (2), vạch đỏ = đích x = 0.5', padL + gw / 2, H - 10);
+      polCtx.save();
+      polCtx.translate(15, padT + gh / 2);
+      polCtx.rotate(-Math.PI / 2);
+      polCtx.fillText('Vận tốc v', 0, 0);
+      polCtx.restore();
+      polCaption.textContent = 'Đẩy cùng chiều vận tốc (v > 0 đẩy phải, v < 0 đẩy trái) để bơm động năng; V* đạt -1.0 ngay sát vạch đích.';
+    }
+  }
+
+  document.getElementById('tabPolCp').addEventListener('click', (e) => {
+    curPolMode = 'cp';
+    e.target.classList.add('active');
+    document.getElementById('tabPolMc').classList.remove('active');
+    drawPolicyMap();
+  });
+  document.getElementById('tabPolMc').addEventListener('click', (e) => {
+    curPolMode = 'mc';
+    e.target.classList.add('active');
+    document.getElementById('tabPolCp').classList.remove('active');
+    drawPolicyMap();
+  });
+  drawPolicyMap();
+})();
+</script>
+</body>
+</html>
