@@ -74,13 +74,66 @@
       text-decoration: none;
       font-size: 0.86rem;
       font-weight: 500;
-      padding: 5px 10px;
-      border-radius: 7px;
+      padding: 6px 12px;
+      border-radius: 8px;
       transition: background 0.15s, color 0.15s;
     }
-    .nav-links a:hover, .nav-links a.active {
+    .nav-links a:hover {
       background: rgba(56, 189, 248, 0.16);
       color: #ffffff;
+    }
+    .nav-links a.active {
+      background: #38bdf8;
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    /* Tab Panels & Pager */
+    .tab-panel { display: none; }
+    .tab-panel.active {
+      display: block;
+      animation: tabFade 0.18s ease-out;
+    }
+    @keyframes tabFade {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-pager {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .pager-btn {
+      background: var(--card);
+      color: var(--ink);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+    .pager-btn:hover:not(:disabled) {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: var(--blue-soft);
+    }
+    .pager-btn:disabled {
+      opacity: 0.38;
+      cursor: default;
+    }
+    .pager-status {
+      font-size: 0.84rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    @media print {
+      nav.topbar, .tab-pager { display: none !important; }
+      .tab-panel { display: block !important; }
     }
 
     /* Layout */
@@ -433,6 +486,39 @@
       display: block;
     }
 
+    /* AI Visual Figures */
+    .ai-figure {
+      margin: 16px 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+    .ai-figure img {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      display: block;
+      margin: 0 auto;
+    }
+    .ai-placeholder {
+      display: none;
+      padding: 24px 18px;
+      border: 1.5px dashed #94a3b8;
+      border-radius: 10px;
+      background: #ffffff;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .ai-placeholder code {
+      display: inline-block;
+      margin-top: 6px;
+      font-weight: 600;
+    }
+
     /* Pipeline SVG hover */
     .pipe-node { cursor: pointer; transition: transform 0.15s; }
     .pipe-node:hover rect { stroke: #1d4ed8; stroke-width: 2.2; }
@@ -491,7 +577,8 @@
 <main>
 
   <!-- 1. TỔNG QUAN -->
-  <section id="overview" class="hero">
+  <div id="overview" class="tab-panel active">
+  <section class="hero">
     <span class="eyebrow">Báo cáo thực hành học tăng cường</span>
     <h1>Giải CartPole-v1 và MountainCar-v0 bằng Dynamic Programming</h1>
     <p>
@@ -625,13 +712,23 @@
     <p>
       Trước hết, trạng thái liên tục được cắt biên và chia thành lưới hữu hạn để ánh xạ mỗi vector quan sát sang một chỉ số nguyên duy nhất. Tiếp theo, Random Agent tương tác với môi trường để thu thập 200,000 bước trên CartPole và 100,000 bước trên MountainCar (giữ mỗi hành động tối đa 15 bước để xe đủ đà chạm đích). Từ dữ liệu rời rạc này, phương pháp hợp lý cực đại (MLE) ước lượng ma trận chuyển trạng thái, ma trận phần thưởng và riêng ma trận xác suất tiếp tục <code>P_continue</code> nhằm ngắt giá trị tương lai đúng tại các bước kết thúc vật lý. Trên mô hình MDP ước lượng, cả Value Iteration và Policy Iteration giải tìm hàm giá trị tối ưu <code>V*</code> và chính sách tối ưu <code>π*</code>, sau đó đưa chính sách quay lại chạy trên môi trường liên tục thật để đo hiệu suất đối chiếu với Random Agent.
     </p>
+
+    <figure class="ai-figure">
+      <img src="../images/overview.png" alt="Minh họa vòng lặp tương tác Agent và Environment cho CartPole-v1 và MountainCar-v0" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <div class="ai-placeholder">
+        Không tìm thấy ảnh tổng quan tại:<br>
+        <code>images/overview.png</code>
+      </div>
+      <figcaption class="caption">Minh họa trực quan vòng lặp tương tác giữa tác nhân và hai môi trường điều khiển liên tục CartPole-v1 và MountainCar-v0.</figcaption>
+    </figure>
   </section>
+  </div>
 
   <!-- 2. PIPELINE -->
-  <section id="pipeline">
+  <section id="pipeline" class="tab-panel">
     <h2><span class="mod-tag teal">Pipeline</span> Kiến trúc và luồng dữ liệu</h2>
     <p>
-      Toàn bộ dự án được tách thành 6 class độc lập với đầu vào và đầu ra quy định sẵn giữa các tầng. Nhấn vào từng khối trong sơ đồ để nhảy nhanh xuống phần chi tiết tương ứng.
+      Toàn bộ dự án được tách thành 6 class độc lập với đầu vào và đầu ra quy định sẵn giữa các tầng. Nhấn vào từng khối trong sơ đồ để chuyển nhanh sang tab chi tiết tương ứng.
     </p>
 
     <div class="svg-box">
@@ -709,6 +806,15 @@
       </svg>
     </div>
 
+    <figure class="ai-figure">
+      <img src="../images/pipeline.png" alt="Ảnh minh họa trực quan chuỗi 6 bước từ M01 đến M06" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <div class="ai-placeholder">
+        Không tìm thấy ảnh pipeline tại:<br>
+        <code>images/pipeline.png</code>
+      </div>
+      <figcaption class="caption">Hình trực quan hóa luồng xử lý 6 bước từ khởi tạo môi trường (M01) đến đánh giá chính sách tối ưu trên môi trường thật (M06).</figcaption>
+    </figure>
+
     <div class="table-wrap">
       <table>
         <thead>
@@ -762,7 +868,7 @@
   </section>
 
   <!-- 3. CHI TIẾT M01 -->
-  <section id="m01">
+  <section id="m01" class="tab-panel">
     <h2><span class="mod-tag">M01</span> Khám phá môi trường</h2>
 
     <h3><span class="step-dot"></span>Ý tưởng</h3>
@@ -771,104 +877,14 @@
     </p>
 
     <h3><span class="step-dot"></span>Trực quan cách làm và kết quả</h3>
-    <div class="svg-box">
-      <svg viewBox="0 0 920 305" aria-label="Biểu đồ giới hạn không gian trạng thái M01">
-        <!-- CartPole header -->
-        <text x="16" y="22" font-size="13.5" font-weight="700" fill="#0f172a">CartPole-v1: 2 chiều bị chặn (ngưỡng kết thúc hẹp bằng nửa biên), 2 chiều vận tốc vô hạn</text>
-
-        <!-- Row 0: x -->
-        <text x="16" y="57" font-size="12.5" fill="#1e293b">Vị trí xe (x)</text>
-        <text x="206" y="57" text-anchor="end" font-size="11.5" fill="#475569">-4.8</text>
-        <rect x="216" y="41" width="620" height="24" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2"/>
-        <rect x="371" y="41" width="310" height="24" rx="6" fill="#0d9488"/>
-        <line x1="371" y1="36" x2="371" y2="70" stroke="#dc2626" stroke-width="2"/>
-        <line x1="681" y1="36" x2="681" y2="70" stroke="#dc2626" stroke-width="2"/>
-        <text x="526" y="57" text-anchor="middle" font-size="11.5" fill="#ffffff" font-weight="600">Vùng an toàn: [-2.4, +2.4]</text>
-        <text x="846" y="57" font-size="11.5" fill="#475569">+4.8</text>
-
-        <!-- Row 1: x_dot -->
-        <text x="16" y="95" font-size="12.5" fill="#1e293b">Vận tốc xe (x')</text>
-        <text x="206" y="95" text-anchor="end" font-size="13" font-weight="700" fill="#64748b">-∞</text>
-        <rect x="216" y="79" width="620" height="24" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="5 4" stroke-width="1.2"/>
-        <text x="526" y="95" text-anchor="middle" font-size="11.5" fill="#475569" font-style="italic">Không giới hạn trong Gymnasium (M03 cắt về [-2.0, +2.0])</text>
-        <text x="846" y="95" font-size="13" font-weight="700" fill="#64748b">+∞</text>
-
-        <!-- Row 2: theta -->
-        <text x="16" y="133" font-size="12.5" fill="#1e293b">Góc thanh (θ)</text>
-        <text x="206" y="133" text-anchor="end" font-size="11.5" fill="#475569">-0.419</text>
-        <rect x="216" y="117" width="620" height="24" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2"/>
-        <rect x="371" y="117" width="310" height="24" rx="6" fill="#0d9488"/>
-        <line x1="371" y1="112" x2="371" y2="146" stroke="#dc2626" stroke-width="2"/>
-        <line x1="681" y1="112" x2="681" y2="146" stroke="#dc2626" stroke-width="2"/>
-        <text x="526" y="133" text-anchor="middle" font-size="11.5" fill="#ffffff" font-weight="600">Vùng an toàn: [-0.2095, +0.2095] rad (+/-12°)</text>
-        <text x="846" y="133" font-size="11.5" fill="#475569">+0.419</text>
-
-        <!-- Row 3: theta_dot -->
-        <text x="16" y="171" font-size="12.5" fill="#1e293b">Vận tốc góc (θ')</text>
-        <text x="206" y="171" text-anchor="end" font-size="13" font-weight="700" fill="#64748b">-∞</text>
-        <rect x="216" y="155" width="620" height="24" rx="6" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="5 4" stroke-width="1.2"/>
-        <text x="526" y="171" text-anchor="middle" font-size="11.5" fill="#475569" font-style="italic">Không giới hạn trong Gymnasium (M03 cắt về [-2.5, +2.5])</text>
-        <text x="846" y="171" font-size="13" font-weight="700" fill="#64748b">+∞</text>
-
-        <!-- Divider -->
-        <line x1="16" y1="196" x2="904" y2="196" stroke="#e2e8f0" stroke-width="1"/>
-
-        <!-- MountainCar header -->
-        <text x="16" y="218" font-size="13.5" font-weight="700" fill="#0f172a">MountainCar-v0: cả 2 chiều đều có biên hữu hạn chặt</text>
-
-        <!-- MC Row 0: x -->
-        <text x="16" y="250" font-size="12.5" fill="#1e293b">Vị trí xe (x)</text>
-        <text x="206" y="250" text-anchor="end" font-size="11.5" fill="#475569">-1.2</text>
-        <rect x="216" y="234" width="620" height="24" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2"/>
-        <!-- x=0.5 in [-1.2, 0.6] is 1.7/1.8 = 94.44% -> 585.5px -->
-        <rect x="801" y="234" width="35" height="24" rx="5" fill="#16a34a"/>
-        <line x1="801" y1="229" x2="801" y2="263" stroke="#15803d" stroke-width="2"/>
-        <text x="508" y="250" text-anchor="middle" font-size="11.5" fill="#1e3a8a" font-weight="600">Vùng di chuyển [-1.2, 0.5)</text>
-        <text x="818" y="250" text-anchor="middle" font-size="10.5" fill="#ffffff" font-weight="700">Đích</text>
-        <text x="846" y="250" font-size="11.5" fill="#475569">+0.6</text>
-
-        <!-- MC Row 1: v -->
-        <text x="16" y="288" font-size="12.5" fill="#1e293b">Vận tốc xe (v)</text>
-        <text x="206" y="288" text-anchor="end" font-size="11.5" fill="#475569">-0.07</text>
-        <rect x="216" y="272" width="620" height="24" rx="6" fill="#dbeafe" stroke="#3b82f6" stroke-width="1.2"/>
-        <text x="526" y="288" text-anchor="middle" font-size="11.5" fill="#1e3a8a" font-weight="600">Biên vận tốc hữu hạn [-0.07, +0.07]</text>
-        <text x="846" y="288" font-size="11.5" fill="#475569">+0.07</text>
-      </svg>
-      <div class="caption">So sánh phạm vi quan sát và ngưỡng kết thúc vật lý giữa CartPole-v1 và MountainCar-v0.</div>
-    </div>
-
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Môi trường</th>
-            <th>Observation Space</th>
-            <th>Action Space</th>
-            <th class="num">Max steps</th>
-            <th>Quy tắc phần thưởng</th>
-            <th>Điều kiện terminated</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td><code>CartPole-v1</code></td>
-            <td><code>(4,)</code> liên tục</td>
-            <td>2 (0: đẩy trái, 1: đẩy phải)</td>
-            <td class="num">500</td>
-            <td>+1.0 mỗi bước (kể cả bước kết thúc)</td>
-            <td><code>|x| &gt; 2.4</code> hoặc <code>|θ| &gt; 0.2095 rad</code></td>
-          </tr>
-          <tr>
-            <td><code>MountainCar-v0</code></td>
-            <td><code>(2,)</code> liên tục</td>
-            <td>3 (0: trái, 1: trôi, 2: phải)</td>
-            <td class="num">200</td>
-            <td>-1.0 mỗi bước đến khi chạm đích</td>
-            <td><code>x &gt;= 0.5</code> và <code>v &gt;= 0</code></td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <figure class="ai-figure">
+      <img src="../images/M01.png" alt="Minh họa bước khảo sát không gian quan sát, hành động và điều kiện kết thúc của CartPole-v1 và MountainCar-v0" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <div class="ai-placeholder">
+        Chưa có ảnh M01. Lưu ảnh AI tại:<br>
+        <code>images/M01.png</code>
+      </div>
+      <figcaption class="caption">Khảo sát cấu trúc môi trường ở M01: biên quan sát (hữu hạn và vô hạn), tập hành động rời rạc và sự khác nhau giữa terminated và truncated.</figcaption>
+    </figure>
 
     <h3><span class="step-dot"></span>Input và Output</h3>
     <div class="io-grid">
@@ -904,7 +920,7 @@ env.<span class="fn">close</span>()</pre>
   </section>
 
   <!-- 4. CHI TIẾT M02 -->
-  <section id="m02">
+  <section id="m02" class="tab-panel">
     <h2><span class="mod-tag">M02</span> Random Agent và thu thập dữ liệu</h2>
 
     <h3><span class="step-dot"></span>Ý tưởng</h3>
@@ -959,6 +975,15 @@ env.<span class="fn">close</span>()</pre>
       </div>
     </div>
 
+    <figure class="ai-figure">
+      <img src="../images/M02.png" alt="So sánh trực quan action_repeat k = 1 và k = 15 trên MountainCar-v0" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <div class="ai-placeholder">
+        Không tìm thấy ảnh M02 tại:<br>
+        <code>images/M02.png</code>
+      </div>
+      <figcaption class="caption">So sánh hành vi khám phá của Random Agent trên MountainCar-v0: k = 1 kẹt ở đáy thung lũng, k = 15 tích đà leo lên tới cờ đích.</figcaption>
+    </figure>
+
     <h3><span class="step-dot"></span>Input và Output</h3>
     <div class="io-grid">
       <div class="io-box in">
@@ -1006,7 +1031,7 @@ hold, action = <span class="nu">0</span>, <span class="nu">0</span>
   </section>
 
   <!-- 5. CHI TIẾT M03 -->
-  <section id="m03">
+  <section id="m03" class="tab-panel">
     <h2><span class="mod-tag">M03</span> Rời rạc hóa trạng thái</h2>
 
     <h3><span class="step-dot"></span>Ý tưởng</h3>
@@ -1015,6 +1040,15 @@ hold, action = <span class="nu">0</span>, <span class="nu">0</span>
     </p>
 
     <h3><span class="step-dot"></span>Trực quan cách làm và kết quả</h3>
+    <figure class="ai-figure">
+      <img src="../images/M03.png" alt="Minh họa quá trình rời rạc hóa không gian trạng thái liên tục thành lưới chỉ số" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <div class="ai-placeholder">
+        Không tìm thấy ảnh M03 tại:<br>
+        <code>images/M03.png</code>
+      </div>
+      <figcaption class="caption">Quá trình cắt biên và chia lưới không gian liên tục để gán mỗi vector quan sát về một chỉ số nguyên state_id duy nhất.</figcaption>
+    </figure>
+
     <div class="panel" style="margin-bottom:16px;">
       <div class="panel-title">
         <span>Thử nghiệm trực tiếp bộ rời rạc hóa trạng thái</span>
@@ -1106,7 +1140,7 @@ discrete_transitions = [
   </section>
 
   <!-- 6. CHI TIẾT M04 -->
-  <section id="m04">
+  <section id="m04" class="tab-panel">
     <h2><span class="mod-tag">M04</span> Ước lượng mô hình MDP</h2>
 
     <h3><span class="step-dot"></span>Ý tưởng</h3>
@@ -1188,6 +1222,15 @@ discrete_transitions = [
       </div>
     </div>
 
+    <figure class="ai-figure">
+      <img src="../images/M04.png" alt="Minh họa ước lượng MLE tạo ma trận P, R và P_continue" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <div class="ai-placeholder">
+        Không tìm thấy ảnh M04 tại:<br>
+        <code>images/M04.png</code>
+      </div>
+      <figcaption class="caption">Cách ước lượng MLE đếm tần suất chuyển trạng thái và ngắt đường bootstrap bằng P_continue = 0 tại các bước kết thúc vật lý.</figcaption>
+    </figure>
+
     <div class="table-wrap">
       <table>
         <thead>
@@ -1263,7 +1306,7 @@ R = np.<span class="fn">divide</span>(reward_sums, visits, out=np.<span class="f
   </section>
 
   <!-- 7. CHI TIẾT M05 -->
-  <section id="m05">
+  <section id="m05" class="tab-panel">
     <h2><span class="mod-tag">M05</span> Value Iteration và Policy Iteration</h2>
 
     <h3><span class="step-dot"></span>Ý tưởng</h3>
@@ -1319,6 +1362,15 @@ R = np.<span class="fn">divide</span>(reward_sums, visits, out=np.<span class="f
         <div class="caption" id="policyMapCaption">Vùng nghiêng trái đẩy xe sang trái (0), vùng nghiêng phải đẩy xe sang phải (1); V* đạt cực đại 100.0 quanh tâm (0, 0).</div>
       </div>
     </div>
+
+    <figure class="ai-figure">
+      <img src="../images/M05.png" alt="So sánh trực quan cơ chế hội tụ của Value Iteration và Policy Iteration" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <div class="ai-placeholder">
+        Không tìm thấy ảnh M05 tại:<br>
+        <code>images/M05.png</code>
+      </div>
+      <figcaption class="caption">So sánh cách tìm nghiệm tối ưu giữa Value Iteration (cập nhật trực tiếp giá trị) và Policy Iteration (luân phiên đánh giá và cải thiện chính sách).</figcaption>
+    </figure>
 
     <div class="table-wrap">
       <table>
@@ -1442,7 +1494,7 @@ idx = np.<span class="fn">arange</span>(n_states)
   </section>
 
   <!-- 8. CHI TIẾT M06 -->
-  <section id="m06">
+  <section id="m06" class="tab-panel">
     <h2><span class="mod-tag teal">M06</span> Đánh giá và so sánh trên môi trường thật</h2>
 
     <h3><span class="step-dot"></span>Ý tưởng</h3>
@@ -1665,7 +1717,7 @@ success_rate = <span class="fn">float</span>(np.<span class="fn">mean</span>(suc
   </section>
 
   <!-- 9. KẾT LUẬN -->
-  <section id="conclusion">
+  <section id="conclusion" class="tab-panel">
     <h2><span class="mod-tag">Kết luận</span> Tổng kết thực nghiệm và giới hạn kỹ thuật</h2>
     <p>
       Trên cả hai bài toán, chính sách tìm được từ mô hình MDP ước lượng đều cải thiện rõ rệt so với hành động ngẫu nhiên. Phần thưởng trung bình của CartPole tăng hơn 12 lần từ 25.22 lên 307.30, còn tỷ lệ lên đỉnh của MountainCar tăng từ 0% lên 76% với phần thưởng trung bình cải thiện từ -200.00 lên -157.53.
@@ -1678,23 +1730,79 @@ success_rate = <span class="fn">float</span>(np.<span class="fn">mean</span>(suc
     </ul>
   </section>
 
+  <div class="tab-pager" id="tabPager">
+    <button class="pager-btn" id="btnPrevTab" type="button">← Mục trước</button>
+    <span class="pager-status" id="pagerStatus">1 / 9</span>
+    <button class="pager-btn" id="btnNextTab" type="button">Mục tiếp theo →</button>
+  </div>
+
 </main>
 
 <script>
 (function () {
   /* -----------------------------------------------------------
-   * 1. Scroll spy cho thanh điều hướng
+   * 1. Chuyển tab từng mục + đồng bộ URL hash + nút Trước / Sau
    * ----------------------------------------------------------- */
   const navLinks = Array.from(document.querySelectorAll('#navLinks a'));
-  const sections = navLinks.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
-  const spy = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        navLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id));
-      }
+  const tabIds = navLinks.map(a => a.getAttribute('href').slice(1));
+  const panels = Object.fromEntries(tabIds.map(id => [id, document.getElementById(id)]));
+  const btnPrev = document.getElementById('btnPrevTab');
+  const btnNext = document.getElementById('btnNextTab');
+  const pagerStatus = document.getElementById('pagerStatus');
+  let activeIndex = 0;
+
+  function showTab(id, updateHash = true) {
+    const idx = tabIds.indexOf(id);
+    if (idx === -1) return;
+    activeIndex = idx;
+
+    tabIds.forEach(tid => {
+      if (panels[tid]) panels[tid].classList.toggle('active', tid === id);
     });
-  }, { rootMargin: '-25% 0px -65% 0px' });
-  sections.forEach(s => spy.observe(s));
+    navLinks.forEach((a, i) => a.classList.toggle('active', i === idx));
+
+    const prevLabel = idx > 0 ? navLinks[idx - 1].textContent : '';
+    const nextLabel = idx < tabIds.length - 1 ? navLinks[idx + 1].textContent : '';
+    btnPrev.disabled = idx === 0;
+    btnNext.disabled = idx === tabIds.length - 1;
+    btnPrev.textContent = prevLabel ? `← ${prevLabel}` : '← Mục trước';
+    btnNext.textContent = nextLabel ? `${nextLabel} →` : 'Mục tiếp theo →';
+    pagerStatus.textContent = `${idx + 1} / ${tabIds.length} · ${navLinks[idx].textContent}`;
+
+    if (updateHash && location.hash !== '#' + id) {
+      history.replaceState(null, '', '#' + id);
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  navLinks.forEach(a => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      showTab(a.getAttribute('href').slice(1), true);
+    });
+  });
+
+  btnPrev.addEventListener('click', () => {
+    if (activeIndex > 0) showTab(tabIds[activeIndex - 1], true);
+  });
+  btnNext.addEventListener('click', () => {
+    if (activeIndex < tabIds.length - 1) showTab(tabIds[activeIndex + 1], true);
+  });
+
+  window.addEventListener('hashchange', () => {
+    const id = location.hash.slice(1);
+    if (tabIds.includes(id)) showTab(id, false);
+  });
+
+  // Hỗ trợ phím mũi tên trái/phải khi không đang kéo thanh trượt
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.key === 'ArrowRight' && activeIndex < tabIds.length - 1) showTab(tabIds[activeIndex + 1], true);
+    if (e.key === 'ArrowLeft' && activeIndex > 0) showTab(tabIds[activeIndex - 1], true);
+  });
+
+  const initId = location.hash.slice(1);
+  showTab(tabIds.includes(initId) ? initId : tabIds[0], false);
 
   /* -----------------------------------------------------------
    * 2. Hoạt ảnh SVG tổng quan (CartPole & MountainCar)
