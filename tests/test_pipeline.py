@@ -88,7 +88,8 @@ def test_m06_policy_evaluator() -> None:
         vi = ValueIteration(mdp, gamma=0.99, theta=1e-6).solve()
         pi = PolicyIteration(mdp, gamma=0.99, theta=1e-6).solve()
 
-        results = PolicyEvaluator(env, disc, num_episodes=5, seed=42).compare({
+        evaluator = PolicyEvaluator(env, disc, num_episodes=5, seed=42)
+        results = evaluator.compare({
             "Value Iteration": vi,
             "Policy Iteration": pi,
         })
@@ -96,5 +97,9 @@ def test_m06_policy_evaluator() -> None:
         for res in results.values():
             assert len(res.episode_rewards) == 5
             assert res.mean_reward >= 1.0
+
+        fs = evaluator.analyze_failures(vi.policy, mdp)
+        assert sum(fs.reasons.values()) == 5
+        assert 0.0 <= fs.unseen_rate <= 1.0
     finally:
         env.close()

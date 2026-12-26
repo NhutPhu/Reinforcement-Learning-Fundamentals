@@ -11,7 +11,7 @@ from src.discretization.state_discretizer import DEFAULT_CONFIGS, StateDiscretiz
 from src.dynamic_programming.policy_iteration import PolicyIteration
 from src.dynamic_programming.value_iteration import DPResult, ValueIteration
 from src.environment.environment import EnvInfo, Environment
-from src.evaluation.metrics import EvalResult, PolicyEvaluator
+from src.evaluation.metrics import EvalResult, FailureStats, PolicyEvaluator
 from src.mdp.mdp_model import EstimatedMDP, MDPModel
 
 
@@ -39,6 +39,7 @@ class EnvRun:
     vi_result: DPResult
     pi_result: DPResult
     eval_results: dict[str, EvalResult]
+    failure_stats: FailureStats
 
 
 class RLPipeline:
@@ -92,6 +93,7 @@ class RLPipeline:
                 "Value Iteration": vi_result,
                 "Policy Iteration": pi_result,
             })
+            failure_stats = evaluator.analyze_failures(vi_result.policy, mdp)
         finally:
             env.close()
 
@@ -110,6 +112,7 @@ class RLPipeline:
             vi_result=vi_result,
             pi_result=pi_result,
             eval_results=eval_results,
+            failure_stats=failure_stats,
         )
 
     def run_all(self) -> dict[str, EnvRun]:
@@ -131,6 +134,11 @@ class RLPipeline:
                     f"  {label:<18} reward={res.mean_reward:7.2f} +/- {res.std_reward:5.2f} "
                     f"| success={res.success_rate * 100:5.1f}%"
                 )
+            fs = run.failure_stats
+            print(
+                f"  Failure analysis   reasons={fs.reasons} | "
+                f"unseen={fs.unseen_steps}/{fs.total_steps} ({fs.unseen_rate * 100:.2f}%)"
+            )
         return runs
 
 
