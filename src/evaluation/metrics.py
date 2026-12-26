@@ -11,6 +11,17 @@ import numpy as np
 from src.discretization.state_discretizer import StateDiscretizer
 from src.dynamic_programming.value_iteration import DPResult
 from src.environment.environment import Environment
+from src.mdp.mdp_model import EstimatedMDP
+
+
+@dataclass
+class FailureStats:
+    """Thống kê nguyên nhân kết thúc episode và tỷ lệ trạng thái chưa gặp (unseen)."""
+
+    total_steps: int
+    unseen_steps: int
+    unseen_rate: float
+    reasons: dict[str, int]
 
 
 @dataclass
@@ -94,3 +105,48 @@ class PolicyEvaluator:
         for name, dp in dp_results.items():
             results[name] = self.evaluate_policy(dp.policy, name)
         return results
+
+    def analyze_failures(self, policy: np.ndarray, mdp: EstimatedMDP) -> FailureStats:
+        seen = mdp.valid_actions.any(axis=1)
+        total_steps = 0
+        unseen_steps = 0
+        reasons: dict[str, int] = (
+            {"success_500": 0, "cart_drift": 0, "pole_fall": 0, "both": 0}
+            if self.env.name == "CartPole-v1"
+            else {"goal_reached": 0, "timeout_200": 0}
+        )
+        theta_limit = 12.0 * np.pi / 180.0
+
+        for ep in range(self.num_episodes):
+            state = self.env.reset(seed=self.seed + ep)
+            terminated = truncated = False
+
+            while not (terminated or truncated):
+                sid = self.discretizer.discretize(state)
+                total_steps += 1
+                if not seen[sid]:
+                    unseen_steps += 1
+                state, _, terminated, truncated = self.env.step(int(policy[sid]))
+
+            if self.env.name == "CartPole-v1":
+                if not terminated:
+                    reasons["success_500"] += 1
+                else:
+                    x_out = abs(float(state[0])) > 2.4
+                    theta_out = abs(float(state[2])) > theta_limit
+                    if x_out and theta_out:
+                        reasons["both"] += 1
+                    elif x_out:
+                        reasons["cart_drift"] += 1
+                    else:
+                        reasons["pole_fall"] += 1
+            else:
+                reasons["goal_reached" if terminated else "timeout_200"] += 1
+
+        unseen_rate = unseen_steps / total_steps if total_steps > 0 else 0.0
+        return FailureStats(
+            total_steps=total_steps,
+            unseen_steps=unseen_steps,
+            unseen_rate=unseen_rate,
+            reasons=reasons,
+        )

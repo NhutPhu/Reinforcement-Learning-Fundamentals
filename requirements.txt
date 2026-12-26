@@ -1,8 +1,3 @@
 gymnasium[classic-control]
 numpy
-matplotlib
-pillow
-jupyter
-ipykernel
 pytest
-

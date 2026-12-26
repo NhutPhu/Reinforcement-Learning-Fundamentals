@@ -39,6 +39,11 @@ class EstimatedMDP:
 class MDPModel:
     """Ước lượng P, R, P_continue bằng Maximum Likelihood Estimation (MLE).
 
+    Công thức MLE với mỗi cặp (s, a) có N(s, a) > 0:
+      - P(s' | s, a)          = N(s, a, s') / N(s, a)
+      - P_continue(s' | s, a) = N_cont(s, a, s') / N(s, a)   (chỉ đếm bước terminated=False)
+      - R(s, a)               = (1 / N(s, a)) * sum(r | s, a)
+
     Input : n_states (từ M03), n_actions (từ M01); transitions (list[Transition] rời rạc từ M03)
     Output: EstimatedMDP (đưa thẳng sang M05)
     """
