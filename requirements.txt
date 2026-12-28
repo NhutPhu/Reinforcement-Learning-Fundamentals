@@ -1,3 +1,5 @@
 gymnasium[classic-control]
 numpy
+matplotlib
+pillow
 pytest
