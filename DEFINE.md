@@ -1,5 +1,7 @@
 # DEFINE.md: Reinforcement Learning Fundamentals
 
+> Ghi chú đồng bộ: Các bài toán, mục tiêu và tiêu chí đánh giá trong tài liệu này giữ nguyên. Bản triển khai hiện tại tổ chức mã nguồn theo kiến trúc class gọn (`src/`, `run_pipeline.py`, `tests/test_pipeline.py`), lưu cache MDP tại `data/processed/`, lưu model DP tại `models/`, kèm báo cáo chi tiết dạng notebook (`notebooks/RL_Fundamentals_Report.ipynb`) và báo cáo tương tác (`results/report.html`).
+
 ## 1. Project Name
 
 Reinforcement Learning Fundamentals

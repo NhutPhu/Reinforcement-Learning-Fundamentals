@@ -68,11 +68,12 @@ class RandomAgent:
             successes.append(self.env.is_success(terminated, steps))
 
         arr = np.asarray(rewards, dtype=np.float64)
+        std_val = float(arr.std(ddof=1)) if arr.size > 1 else 0.0
         return AgentStats(
             episode_rewards=rewards,
             episode_lengths=lengths,
             mean_reward=float(arr.mean()),
-            std_reward=float(arr.std()),
+            std_reward=std_val,
             min_reward=float(arr.min()),
             max_reward=float(arr.max()),
             success_rate=float(np.mean(successes)),

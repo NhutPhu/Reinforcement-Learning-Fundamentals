@@ -54,7 +54,7 @@ class Environment:
         self.max_steps = int(self.env.spec.max_episode_steps)
 
     def seed(self, seed: int) -> None:
-        self.env.reset(seed=seed)
+        """Gắn seed cho không gian hành động (môi trường nhận seed khi gọi reset)."""
         self.env.action_space.seed(seed)
 
     def reset(self, seed: int | None = None) -> np.ndarray:
@@ -69,7 +69,7 @@ class Environment:
         return int(self.env.action_space.sample())
 
     def is_success(self, terminated: bool, steps: int) -> bool:
-        return steps >= self.max_steps if self.name == "CartPole-v1" else terminated
+        return (not terminated and steps >= self.max_steps) if self.name == "CartPole-v1" else terminated
 
     def info(self) -> EnvInfo:
         meta = ENV_METADATA[self.name]

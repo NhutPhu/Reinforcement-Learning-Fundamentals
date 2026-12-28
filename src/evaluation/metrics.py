@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
 from dataclasses import dataclass
 import time
 
 import numpy as np
 
+from src.config import MIN_VISITS_RELIABLE
 from src.discretization.state_discretizer import StateDiscretizer
 from src.dynamic_programming.value_iteration import DPResult
 from src.environment.environment import Environment
@@ -16,11 +16,13 @@ from src.mdp.mdp_model import EstimatedMDP
 
 @dataclass
 class FailureStats:
-    """Thống kê nguyên nhân kết thúc episode và tỷ lệ trạng thái chưa gặp (unseen)."""
+    """Thống kê nguyên nhân kết thúc episode, tỷ lệ trạng thái chưa gặp và bước có >= 30 mẫu."""
 
     total_steps: int
     unseen_steps: int
     unseen_rate: float
+    ge30_steps: int
+    ge30_rate: float
     reasons: dict[str, int]
 
 
@@ -37,16 +39,17 @@ class EvalResult:
     min_reward: float
     max_reward: float
     mean_length: float
+    std_length: float
     success_rate: float
     execution_time: float
 
 
-class PolicyEvaluator:
-    """Đánh giá công bằng (paired seeds) giữa Random Agent và các Policy từ M05.
+def _sample_std(arr: np.ndarray) -> float:
+    return float(arr.std(ddof=1)) if arr.size > 1 else 0.0
 
-    Input : env (M01), discretizer (M03), policies / DPResult (M05)
-    Output: dict[str, EvalResult] (chỉ số hiệu suất để so sánh & xuất report)
-    """
+
+class PolicyEvaluator:
+    """Đánh giá công bằng (paired seeds) giữa Random Agent và các Policy từ M05."""
 
     def __init__(
         self,
@@ -60,8 +63,24 @@ class PolicyEvaluator:
         self.num_episodes = num_episodes
         self.seed = seed
 
-    def _run(self, action_fn: Callable[[np.ndarray], int], name: str) -> EvalResult:
+    def _rollout(
+        self,
+        name: str,
+        policy: np.ndarray | None = None,
+        mdp: EstimatedMDP | None = None,
+        min_visits: int = MIN_VISITS_RELIABLE,
+    ) -> tuple[EvalResult, FailureStats | None]:
+        seen = mdp.valid_actions.any(axis=1) if mdp is not None else None
+        visits = mdp.visits if mdp is not None else None
+        reasons: dict[str, int] = (
+            {"success_500": 0, "cart_drift": 0, "pole_fall": 0, "both": 0}
+            if self.env.name == "CartPole-v1"
+            else {"goal_reached": 0, "timeout_200": 0}
+        )
+        theta_limit = 12.0 * np.pi / 180.0
+
         rewards, lengths, successes = [], [], []
+        total_steps = unseen_steps = ge30_steps = 0
         t0 = time.perf_counter()
 
         for ep in range(self.num_episodes):
@@ -70,7 +89,16 @@ class PolicyEvaluator:
             terminated = truncated = False
 
             while not (terminated or truncated):
-                state, reward, terminated, truncated = self.env.step(action_fn(state))
+                if policy is not None:
+                    sid = self.discretizer.discretize(state)
+                    action = int(policy[sid])
+                    if mdp is not None:
+                        total_steps += 1
+                        unseen_steps += int(not seen[sid])
+                        ge30_steps += int(visits[sid, action] >= min_visits)
+                else:
+                    action = self.env.sample_action()
+                state, reward, terminated, truncated = self.env.step(action)
                 total_reward += reward
                 steps += 1
 
@@ -78,27 +106,52 @@ class PolicyEvaluator:
             lengths.append(steps)
             successes.append(self.env.is_success(terminated, steps))
 
-        arr = np.asarray(rewards, dtype=np.float64)
-        return EvalResult(
+            if mdp is not None:
+                if self.env.name == "CartPole-v1":
+                    if not terminated:
+                        reasons["success_500"] += 1
+                    else:
+                        x_out = abs(float(state[0])) > 2.4
+                        theta_out = abs(float(state[2])) > theta_limit
+                        key = "both" if (x_out and theta_out) else ("cart_drift" if x_out else "pole_fall")
+                        reasons[key] += 1
+                else:
+                    reasons["goal_reached" if terminated else "timeout_200"] += 1
+
+        elapsed = time.perf_counter() - t0
+        r_arr = np.asarray(rewards, dtype=np.float64)
+        l_arr = np.asarray(lengths, dtype=np.float64)
+        eval_res = EvalResult(
             name=name,
             episode_rewards=rewards,
             episode_lengths=lengths,
             successes=successes,
-            mean_reward=float(arr.mean()),
-            std_reward=float(arr.std()),
-            min_reward=float(arr.min()),
-            max_reward=float(arr.max()),
-            mean_length=float(np.mean(lengths)),
+            mean_reward=float(r_arr.mean()),
+            std_reward=_sample_std(r_arr),
+            min_reward=float(r_arr.min()),
+            max_reward=float(r_arr.max()),
+            mean_length=float(l_arr.mean()),
+            std_length=_sample_std(l_arr),
             success_rate=float(np.mean(successes)),
-            execution_time=time.perf_counter() - t0,
+            execution_time=elapsed,
+        )
+        if mdp is None:
+            return eval_res, None
+        return eval_res, FailureStats(
+            total_steps=total_steps,
+            unseen_steps=unseen_steps,
+            unseen_rate=unseen_steps / total_steps if total_steps > 0 else 0.0,
+            ge30_steps=ge30_steps,
+            ge30_rate=ge30_steps / total_steps if total_steps > 0 else 0.0,
+            reasons=reasons,
         )
 
     def evaluate_random(self, name: str = "Random Agent") -> EvalResult:
         self.env.seed(self.seed)
-        return self._run(lambda _: self.env.sample_action(), name)
+        return self._rollout(name)[0]
 
     def evaluate_policy(self, policy: np.ndarray, name: str) -> EvalResult:
-        return self._run(lambda s: int(policy[self.discretizer.discretize(s)]), name)
+        return self._rollout(name, policy=policy)[0]
 
     def compare(self, dp_results: dict[str, DPResult]) -> dict[str, EvalResult]:
         results = {"Random Agent": self.evaluate_random()}
@@ -106,47 +159,26 @@ class PolicyEvaluator:
             results[name] = self.evaluate_policy(dp.policy, name)
         return results
 
-    def analyze_failures(self, policy: np.ndarray, mdp: EstimatedMDP) -> FailureStats:
-        seen = mdp.valid_actions.any(axis=1)
-        total_steps = 0
-        unseen_steps = 0
-        reasons: dict[str, int] = (
-            {"success_500": 0, "cart_drift": 0, "pole_fall": 0, "both": 0}
-            if self.env.name == "CartPole-v1"
-            else {"goal_reached": 0, "timeout_200": 0}
+    def evaluate_policy_with_diagnostics(
+        self,
+        policy: np.ndarray,
+        mdp: EstimatedMDP,
+        name: str = "Value Iteration",
+        min_visits: int = MIN_VISITS_RELIABLE,
+    ) -> tuple[EvalResult, FailureStats]:
+        eval_res, fail_stats = self._rollout(
+            name,
+            policy=policy,
+            mdp=mdp,
+            min_visits=min_visits,
         )
-        theta_limit = 12.0 * np.pi / 180.0
+        assert fail_stats is not None
+        return eval_res, fail_stats
 
-        for ep in range(self.num_episodes):
-            state = self.env.reset(seed=self.seed + ep)
-            terminated = truncated = False
-
-            while not (terminated or truncated):
-                sid = self.discretizer.discretize(state)
-                total_steps += 1
-                if not seen[sid]:
-                    unseen_steps += 1
-                state, _, terminated, truncated = self.env.step(int(policy[sid]))
-
-            if self.env.name == "CartPole-v1":
-                if not terminated:
-                    reasons["success_500"] += 1
-                else:
-                    x_out = abs(float(state[0])) > 2.4
-                    theta_out = abs(float(state[2])) > theta_limit
-                    if x_out and theta_out:
-                        reasons["both"] += 1
-                    elif x_out:
-                        reasons["cart_drift"] += 1
-                    else:
-                        reasons["pole_fall"] += 1
-            else:
-                reasons["goal_reached" if terminated else "timeout_200"] += 1
-
-        unseen_rate = unseen_steps / total_steps if total_steps > 0 else 0.0
-        return FailureStats(
-            total_steps=total_steps,
-            unseen_steps=unseen_steps,
-            unseen_rate=unseen_rate,
-            reasons=reasons,
-        )
+    def analyze_failures(
+        self,
+        policy: np.ndarray,
+        mdp: EstimatedMDP,
+        min_visits: int = MIN_VISITS_RELIABLE,
+    ) -> FailureStats:
+        return self.evaluate_policy_with_diagnostics(policy, mdp, min_visits=min_visits)[1]
