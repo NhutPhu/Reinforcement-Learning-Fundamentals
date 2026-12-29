@@ -27,7 +27,6 @@ class AgentStats:
     """Kết quả đánh giá Baseline của Random Agent."""
 
     episode_rewards: list[float]
-    episode_lengths: list[int]
     mean_reward: float
     std_reward: float
     min_reward: float
@@ -52,7 +51,7 @@ class RandomAgent:
         if seed is not None:
             self.env.seed(seed)
 
-        rewards, lengths, successes = [], [], []
+        rewards, successes = [], []
         for ep in range(num_episodes):
             self.env.reset(seed=None if seed is None else seed + ep)
             total_reward, steps = 0.0, 0
@@ -64,14 +63,12 @@ class RandomAgent:
                 steps += 1
 
             rewards.append(total_reward)
-            lengths.append(steps)
             successes.append(self.env.is_success(terminated, steps))
 
         arr = np.asarray(rewards, dtype=np.float64)
         std_val = float(arr.std(ddof=1)) if arr.size > 1 else 0.0
         return AgentStats(
             episode_rewards=rewards,
-            episode_lengths=lengths,
             mean_reward=float(arr.mean()),
             std_reward=std_val,
             min_reward=float(arr.min()),
