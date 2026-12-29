@@ -59,8 +59,6 @@ def _eval_to_dict(res: EvalResult) -> dict:
         "sem_reward": res.std_reward / math.sqrt(n) if n > 0 else 0.0,
         "min_reward": res.min_reward,
         "max_reward": res.max_reward,
-        "mean_length": res.mean_length,
-        "std_length": res.std_length,
         "success_rate_pct": res.success_rate * 100.0,
         "execution_time_s": res.execution_time,
     }
@@ -286,7 +284,7 @@ class RLPipeline:
             print(f"M01: actions={run.info.n_actions} | max_steps={run.info.max_steps} | reward={run.info.reward}")
             print(
                 f"M04: cov_s={cov_s:.1f}% | cov_sa={cov_sa:.1f}% | "
-                f"sa_ge30/(|S|x|A|)={sa_ge30:.1f}% | RAM_P={run.mdp.p_mem_mb:.2f}MB"
+                f"sa_ge30/(|S|x|A|)={sa_ge30:.1f}%"
             )
             dp_tag = "saved model" if run.loaded_dp_from_cache else "fresh solve"
             print(
@@ -323,7 +321,6 @@ class RLPipeline:
                     "bins": list(OPTIMAL_CONFIGS[name].grid.bins),
                     "k": run.k,
                     "n_states": run.discretizer.n_states,
-                    "p_mem_mb": run.mdp.p_mem_mb,
                     "cov_s_pct": cov_s,
                     "cov_sa_pct": cov_sa,
                     "sa_ge30_pct": sa_ge30,

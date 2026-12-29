@@ -36,11 +36,6 @@ class EstimatedMDP:
     def active_states(self) -> np.ndarray:
         return self.valid_actions.any(axis=1) & ~self.terminal_mask
 
-    @property
-    def p_mem_mb(self) -> float:
-        """Dung lượng RAM của mảng P dạng float64 (MB)."""
-        return self.P.nbytes / 1e6
-
     def save(self, path: str | Path) -> Path:
         out = Path(path)
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -84,49 +79,30 @@ class MDPModel:
 
     def fit(self, transitions: list[Transition]) -> EstimatedMDP:
         S, A = self.n_states, self.n_actions
-        if not transitions:
-            return EstimatedMDP(
-                P=np.zeros((S, A, S), dtype=np.float64),
-                R=np.zeros((S, A), dtype=np.float64),
-                P_continue=np.zeros((S, A, S), dtype=np.float64),
-                terminal_mask=np.zeros(S, dtype=bool),
-                visits=np.zeros((S, A), dtype=np.int64),
-            )
-
-        n = len(transitions)
-        s_arr = np.fromiter((t.state for t in transitions), dtype=np.int64, count=n)
-        a_arr = np.fromiter((t.action for t in transitions), dtype=np.int64, count=n)
-        ns_arr = np.fromiter((t.next_state for t in transitions), dtype=np.int64, count=n)
-        r_arr = np.fromiter((t.reward for t in transitions), dtype=np.float64, count=n)
-        term_arr = np.fromiter((t.terminated for t in transitions), dtype=bool, count=n)
-
-        sa_flat = s_arr * A + a_arr
-        visits = np.bincount(sa_flat, minlength=S * A).reshape(S, A).astype(np.int64)
-        reward_sums = np.bincount(sa_flat, weights=r_arr, minlength=S * A).reshape(S, A)
-        R = np.divide(reward_sums, visits, out=np.zeros((S, A), dtype=np.float64), where=visits > 0)
-
+        visits = np.zeros((S, A), dtype=np.int64)
+        reward_sums = np.zeros((S, A), dtype=np.float64)
+        edges = np.zeros((S, A, S), dtype=np.float64)
+        continued = np.zeros((S, A, S), dtype=np.float64)
         saw_live = np.zeros(S, dtype=bool)
         saw_terminal = np.zeros(S, dtype=bool)
-        saw_live[s_arr] = True
-        saw_live[ns_arr[~term_arr]] = True
-        saw_terminal[ns_arr[term_arr]] = True
+
+        for t in transitions:
+            s, a, ns = t.state, t.action, t.next_state
+            visits[s, a] += 1
+            reward_sums[s, a] += t.reward
+            edges[s, a, ns] += 1.0
+            saw_live[s] = True
+            if t.terminated:
+                saw_terminal[ns] = True
+            else:
+                continued[s, a, ns] += 1.0
+                saw_live[ns] = True
+
+        R = np.divide(reward_sums, visits, out=np.zeros((S, A), dtype=np.float64), where=visits > 0)
+        denom = visits[:, :, None].astype(np.float64)
+        P = np.divide(edges, denom, out=np.zeros((S, A, S), dtype=np.float64), where=denom > 0)
+        P_continue = np.divide(continued, denom, out=np.zeros((S, A, S), dtype=np.float64), where=denom > 0)
         terminal_mask = saw_terminal & ~saw_live
-
-        keys = sa_flat * S + ns_arr
-        uniq_keys, inv = np.unique(keys, return_inverse=True)
-        edge_counts = np.bincount(inv).astype(np.float64)
-        cont_counts = np.bincount(inv, weights=(~term_arr).astype(np.float64))
-
-        edge_ns = uniq_keys % S
-        rem = uniq_keys // S
-        edge_a = rem % A
-        edge_s = rem // A
-
-        denom = visits[edge_s, edge_a].astype(np.float64)
-        P = np.zeros((S, A, S), dtype=np.float64)
-        P_continue = np.zeros((S, A, S), dtype=np.float64)
-        P[edge_s, edge_a, edge_ns] = edge_counts / denom
-        P_continue[edge_s, edge_a, edge_ns] = cont_counts / denom
 
         return EstimatedMDP(
             P=P,

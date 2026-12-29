@@ -12,7 +12,7 @@ class StateDiscretizer:
     """Chuyển vector trạng thái liên tục thành một State ID nguyên trong [0, n_states).
 
     Input : (low, high, bins) hoặc GridConfig; state / list[Transition] từ M02
-    Output: state_id (int), list[Transition] rời rạc cho M04, và qErr từng chiều
+    Output: state_id (int) và list[Transition] rời rạc cho M04
     """
 
     def __init__(
@@ -26,8 +26,7 @@ class StateDiscretizer:
         self.bins = np.asarray(bins, dtype=np.int64)
         self._dims = tuple(int(b) for b in bins)
         self.n_states = int(np.prod(self.bins))
-        self._span = self.high - self.low
-        self._bin_width = self._span / self.bins
+        self._bin_width = (self.high - self.low) / self.bins
         self._strides = np.cumprod([1, *self._dims[:0:-1]], dtype=np.int64)[::-1]
 
     @classmethod
@@ -56,13 +55,6 @@ class StateDiscretizer:
         arr = np.asarray(states, dtype=np.float64)
         idx = np.clip(np.floor((arr - self.low) / self._bin_width), 0, self.bins - 1).astype(np.int64)
         return idx @ self._strides
-
-    def quantization_error_per_dim(self, states: np.ndarray) -> np.ndarray:
-        """Sai số lượng tử hóa trung bình theo từng chiều (% độ rộng [low, high])."""
-        arr = np.asarray(states, dtype=np.float64)
-        idx = np.clip(np.floor((arr - self.low) / self._bin_width), 0, self.bins - 1)
-        centers = self.low + (idx + 0.5) * self._bin_width
-        return np.mean(np.abs(arr - centers) / self._span, axis=0) * 100.0
 
     def discretize_transitions(self, transitions: list[Transition]) -> list[Transition]:
         if not transitions:

@@ -14,12 +14,11 @@ Yêu cầu cài đặt chi tiết:
      - `CartPole-v1`: lưới `"E"`, `low=(-1.0, -2.0, -0.2095, -2.5)`, `high=(1.0, 2.0, 0.2095, 2.5)`, `bins=(1, 4, 10, 10)` (400 states), `action_repeat=1`.
      - `MountainCar-v0`: lưới `"Mịn"`, `low=(-1.2, -0.07)`, `high=(0.6, 0.07)`, `bins=(36, 28)` (1,008 states), `action_repeat=20`.
 2. Trong `src/discretization/state_discretizer.py`, tạo class `StateDiscretizer`:
-   - `__init__(self, low, high, bins)`: tính `self.n_states`, `self._span = self.high - self.low`, độ rộng ô `self._bin_width = self._span / self.bins` và vector bước nhảy `self._strides` theo thứ tự C (`ravel_multi_index`).
+   - `__init__(self, low, high, bins)`: tính `self.n_states`, độ rộng ô `self._bin_width = (self.high - self.low) / self.bins` và vector bước nhảy `self._strides` theo thứ tự C (`ravel_multi_index`).
    - `@classmethod from_config(cls, grid: GridConfig) -> StateDiscretizer` và `@classmethod from_env(cls, env_name: str) -> StateDiscretizer` (đọc từ `OPTIMAL_CONFIGS[env_name].grid`).
    - `bin_indices(self, state) -> tuple[int, ...]`: tính `floor((state - low) / bin_width)` rồi `clip` về `[0, bins - 1]`.
    - `discretize(self, state) -> int`: ánh xạ sang chỉ số nguyên duy nhất trong `[0, n_states)`.
    - `decode(self, index) -> tuple[int, ...]`: giải mã ngược `state_id` về bộ chỉ số bin bằng `np.unravel_index`.
    - `bin_center(self, index) -> np.ndarray`: trả về tọa độ tâm ô của `index`.
    - `discretize_batch(self, states: np.ndarray) -> np.ndarray`: vector hóa bằng NumPy (`idx @ self._strides`) cho mảng `(N, D)`.
-   - `quantization_error_per_dim(self, states: np.ndarray) -> np.ndarray`: tính sai số lượng tử hóa trung bình theo từng chiều (`%` độ rộng `[low, high]`).
    - `discretize_transitions(self, transitions) -> list[Transition]`: dùng `discretize_batch` cho cả `state` và `next_state` (trả về `[]` nếu danh sách rỗng).

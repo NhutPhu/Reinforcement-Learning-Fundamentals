@@ -96,18 +96,18 @@ Các siêu tham số dùng chung: `SAMPLE_STEPS = 200_000`, `SAMPLE_SEED = 42`, 
 ### M02: `src/agent/random_agent.py`
 
 - Dataclass `Transition(state, action, reward, next_state, terminated, truncated)` dùng `slots=True`.
-- Dataclass `AgentStats`: lưu `episode_rewards`, `episode_lengths`, `mean_reward`, `std_reward` (`ddof=1`), `min_reward`, `max_reward`, `success_rate`.
+- Dataclass `AgentStats`: lưu `episode_rewards`, `mean_reward`, `std_reward` (`ddof=1`), `min_reward`, `max_reward`, `success_rate`.
 - Class `RandomAgent(env)`: cung cấp `select_action()`, `evaluate(num_episodes=100, seed=None)` đo baseline và `collect_transitions(num_steps, action_repeat=1, seed=None)` giữ hành động tối đa `k` bước liên tiếp nhưng ghi từng bước đơn cho M04.
 
 ### M03: `src/discretization/state_discretizer.py`
 
 - Class `StateDiscretizer(low, high, bins)` cùng factory `from_config(grid)` và `from_env(env_name)`.
-- Các phương thức chính: `bin_indices(state)`, `discretize(state) -> int`, `decode(index)`, `bin_center(index)`, `discretize_batch(states)`, `quantization_error_per_dim(states)` và `discretize_transitions(transitions)`.
+- Các phương thức chính: `bin_indices(state)`, `discretize(state) -> int`, `decode(index)`, `bin_center(index)`, `discretize_batch(states)` và `discretize_transitions(transitions)`.
 
 ### M04: `src/mdp/mdp_model.py`
 
-- Dataclass `EstimatedMDP`: lưu 5 mảng NumPy đặc gồm `P` `(S, A, S)`, `R` `(S, A)`, `P_continue` `(S, A, S)`, `terminal_mask` `(S,)` và `visits` `(S, A)`. Cung cấp các thuộc tính `n_states`, `n_actions`, `valid_actions`, `active_states`, `p_mem_mb` cùng `save(path)` và `load(path)` nén `.npz`.
-- Class `MDPModel(n_states, n_actions)`: phương thức `fit(transitions)` ước lượng `P`, `P_continue` và `R` bằng MLE (vector hóa qua `np.bincount` và `np.unique`), ngắt bootstrap tại bước `terminated=True` và giữ bootstrap tại bước `truncated=True`.
+- Dataclass `EstimatedMDP`: lưu 5 mảng NumPy đặc gồm `P` `(S, A, S)`, `R` `(S, A)`, `P_continue` `(S, A, S)`, `terminal_mask` `(S,)` và `visits` `(S, A)`. Cung cấp các thuộc tính `n_states`, `n_actions`, `valid_actions`, `active_states` cùng `save(path)` và `load(path)` nén `.npz`.
+- Class `MDPModel(n_states, n_actions)`: phương thức `fit(transitions)` duyệt danh sách transition để đếm `visits`, `reward_sums`, `edges` và `continued`, rồi chia theo công thức MLE để tạo `P`, `P_continue` và `R` (ngắt bootstrap tại bước `terminated=True` và giữ bootstrap tại bước `truncated=True`).
 
 ### M05: `src/dynamic_programming/`
 
@@ -118,8 +118,8 @@ Các siêu tham số dùng chung: `SAMPLE_STEPS = 200_000`, `SAMPLE_SEED = 42`, 
 ### M06: `src/evaluation/metrics.py` và `run_pipeline.py`
 
 - Dataclass `FailureStats`: lưu `total_steps`, `unseen_steps`, `unseen_rate`, `ge30_steps`, `ge30_rate` và `reasons`.
-- Dataclass `EvalResult`: lưu `name`, `episode_rewards`, `episode_lengths`, `successes`, `mean_reward`, `std_reward`, `min_reward`, `max_reward`, `mean_length`, `std_length`, `success_rate`, `execution_time`.
-- Class `PolicyEvaluator(env, discretizer, num_episodes=100, seed=42)`: dùng chung `_rollout()` (chỉ gọi `discretize()` một lần mỗi bước) cho `evaluate_random()`, `evaluate_policy()`, `compare()`, `evaluate_policy_with_diagnostics()` và `analyze_failures()`.
+- Dataclass `EvalResult`: lưu `name`, `episode_rewards`, `successes`, `mean_reward`, `std_reward`, `min_reward`, `max_reward`, `success_rate`, `execution_time`.
+- Class `PolicyEvaluator(env, discretizer, num_episodes=100, seed=42)`: dùng chung `_rollout()` (chỉ gọi `discretize()` một lần mỗi bước) cho `evaluate_random()`, `evaluate_policy()` và `evaluate_policy_with_diagnostics()`.
 - Class `RLPipeline` (trong `run_pipeline.py`): nối M01 đến M06, gắn mã băm cấu hình vào tên file cache `.npz` ở `data/processed/` và model `.npz` ở `models/`, hỗ trợ các cờ CLI `--no-cache`, `--save-json <path>` và `--gif`.
 
 ## 5. Quy ước luồng dữ liệu và kiểm thử

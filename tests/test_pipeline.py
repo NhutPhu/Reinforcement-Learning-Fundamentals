@@ -67,13 +67,6 @@ def test_m01_m02_m03_flow(
         for raw, d in zip(cont, discrete):
             assert d.state == disc.discretize(raw.state)
             assert d.next_state == disc.discretize(raw.next_state)
-
-        centers = np.vstack([disc.bin_center(i) for i in (0, 1, n_states - 1)])
-        assert np.allclose(disc.quantization_error_per_dim(centers), 0.0, atol=1e-12)
-        raw_states = np.asarray([t.state for t in cont], dtype=np.float64)
-        qerr = disc.quantization_error_per_dim(raw_states)
-        assert qerr.shape == obs_shape
-        assert np.all(qerr >= 0.0)
     finally:
         env.close()
 
@@ -91,7 +84,6 @@ def test_m04_m05_vi_pi_equivalence_and_dp_cache(tmp_path: Path) -> None:
 
     mdp = MDPModel(disc.n_states, 3).fit(disc_trans)
     assert mdp.P.shape == (disc.n_states, 3, disc.n_states)
-    assert mdp.p_mem_mb > 0.0
 
     vi = ValueIteration(mdp, gamma=0.99, theta=1e-8).solve()
     pi = PolicyIteration(mdp, gamma=0.99, theta=1e-8).solve()

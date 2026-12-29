@@ -813,7 +813,7 @@
 
     <h3><span class="step-dot"></span>Ý tưởng</h3>
     <p>
-      Giai đoạn này khởi tạo hai môi trường từ Gymnasium và khảo sát bốn thành phần cốt lõi của bài toán học tăng cường là State, Action, Reward và Episode. Hai đặc điểm rút ra ở M01 quyết định thiết kế của các tầng sau: thứ nhất, <code>CartPole-v1</code> có hai chiều vận tốc không giới hạn (từ âm vô cực tới dương vô cực) nên M03 buộc phải đặt khoảng cắt biên hữu hạn; thứ hai, cờ <code>terminated</code> (kết thúc do điều kiện vật lý) phải tách khỏi cờ <code>truncated</code> (hết giới hạn bước) để M04 chỉ ngắt giá trị tương lai tại bước kết thúc thật sự.
+      Giai đoạn này khởi tạo hai môi trường từ Gymnasium và khảo sát bốn thành phần của bài toán học tăng cường: State, Action, Reward và Episode. Hai đặc điểm rút ra ở M01 quyết định thiết kế của các tầng sau. Thứ nhất, <code>CartPole-v1</code> có hai chiều vận tốc không giới hạn (từ âm vô cực đến dương vô cực), nên M03 phải đặt khoảng cắt biên hữu hạn. Thứ hai, cờ <code>terminated</code> (kết thúc do điều kiện của bài toán) phải tách khỏi cờ <code>truncated</code> (hết giới hạn bước), để M04 chỉ ngắt giá trị tương lai khi episode kết thúc thật sự.
     </p>
 
     <h3><span class="step-dot"></span>Bảng phân tích State, Action, Reward và Episode</h3>
@@ -915,10 +915,10 @@
 
     <h3><span class="step-dot"></span>Ý tưởng</h3>
     <p>
-      Giai đoạn này xây dựng Random Agent chọn hành động ngẫu nhiên đều trên tập hành động cho hai nhiệm vụ: đo hiệu suất cơ sở (baseline) qua 100 episodes (<code>seed 42..141</code>, <code>k = 1</code>) khi chưa có thuật toán học, và thu thập 200,000 bước tương tác liên tục tại <code>seed = 42</code> để cung cấp cho M03 và M04.
+      Giai đoạn này xây dựng Random Agent, chọn hành động ngẫu nhiên đều trên tập hành động. Agent có hai nhiệm vụ: đo hiệu suất cơ sở (baseline) khi chưa có thuật toán học, qua 100 episodes (<code>seed 42..141</code>, <code>k = 1</code>), và thu thập 200,000 bước tương tác tại <code>seed = 42</code> cho M03 và M04.
     </p>
     <p>
-      Trên <code>MountainCar-v0</code>, đổi hành động ngẫu nhiên ở từng bước đơn lẻ (<code>action_repeat = 1</code>) làm các lực đẩy trái phải triệt tiêu nhau quanh đáy thung lũng nên xe không bao giờ chạm đích (0 mẫu <code>terminated</code>). Cơ chế <code>action_repeat = k</code> giữ nguyên hành động vừa rút ngẫu nhiên trong tối đa <code>k</code> bước liên tiếp nhưng vẫn lưu từng bước đơn để giữ đúng động lực 1 bước của MDP. Trong cấu hình thực nghiệm, <code>CartPole-v1</code> thu 200,000 bước ở <code>k = 1</code> (8,965 bước <code>terminated</code>) và <code>MountainCar-v0</code> thu 200,000 bước ở <code>k = 20</code> (132 lần chạm đích).
+      Trên <code>MountainCar-v0</code>, khi đổi hành động ngẫu nhiên ở từng bước (<code>action_repeat = 1</code>), các lực đẩy trái và phải triệt tiêu nhau quanh đáy thung lũng nên xe không chạm đích (0 mẫu <code>terminated</code>). Cơ chế <code>action_repeat = k</code> giữ nguyên hành động vừa rút trong tối đa <code>k</code> bước liên tiếp, nhưng vẫn lưu từng bước đơn để giữ đúng động lực học 1 bước của MDP. Trong cấu hình thực nghiệm, <code>CartPole-v1</code> thu 200,000 bước ở <code>k = 1</code> (8,965 bước <code>terminated</code>), còn <code>MountainCar-v0</code> thu 200,000 bước ở <code>k = 20</code> (132 lần chạm đích).
     </p>
 
     <h3><span class="step-dot"></span>Kết quả Baseline (100 episodes, seed 42..141, k = 1)</h3>
@@ -1027,11 +1027,16 @@ hold, action = <span class="nu">0</span>, <span class="nu">0</span>
 
     <h3><span class="step-dot"></span>Ý tưởng</h3>
     <p>
-      Giai đoạn này ánh xạ mỗi vector trạng thái liên tục <code>s ∈ R^d</code> về một chỉ số nguyên duy nhất <code>state_id ∈ {0, ..., |S| - 1}</code> để xây dựng bảng MDP hữu hạn. Trên từng chiều <code>i</code>, giá trị được cắt về khoảng hữu hạn <code>[low_i, high_i]</code>, chia đều thành <code>bins_i</code> khoảng có độ rộng <code>w_i = (high_i - low_i) / bins_i</code> rồi ghép thành chỉ số 1 chiều bằng <code>ravel_multi_index</code>. Sai số lượng tử hóa trung bình mỗi chiều được đo theo <code>qErr_i = 100% × mean(|s_i - center_i| / (high_i - low_i))</code>.
+      Trạng thái của môi trường là một bộ số thực liên tục. Để lập được bảng MDP hữu hạn, giai đoạn này đổi mỗi trạng thái thành một số nguyên <code>state_id</code>.
     </p>
     <p>
-      Cấu hình lưới được chọn là lưới <code>E (1, 4, 10, 10)</code> cho <code>CartPole-v1</code> (tập trung độ phân giải vào góc thanh và vận tốc góc để giữ đủ mẫu trên 400 trạng thái) và lưới <code>Mịn (36, 28)</code> cho <code>MountainCar-v0</code> (giảm sai số lượng tử hóa dưới 0.90% ở cả hai chiều trên 1,008 trạng thái).
+      Cách làm là giới hạn giá trị ở mỗi chiều trong một khoảng cố định (giá trị vượt ra ngoài được kéo về biên), rồi chia khoảng đó thành các ô bằng nhau. Số thứ tự ô của tất cả các chiều được gộp thành một <code>state_id</code> duy nhất bằng <code>ravel_multi_index</code>.
     </p>
+    <p>Lưới được chọn:</p>
+    <ul class="clean">
+      <li><code>CartPole-v1</code> dùng lưới <code>E (1, 4, 10, 10)</code>, gồm 400 trạng thái. Lưới dành nhiều ô cho góc thanh và vận tốc góc, đồng thời giữ số trạng thái đủ nhỏ để mỗi trạng thái có đủ mẫu.</li>
+      <li><code>MountainCar-v0</code> dùng lưới <code>Mịn (36, 28)</code>, gồm 1.008 trạng thái. Sai số lượng tử hóa ở cả hai chiều đều dưới 0,90%.</li>
+    </ul>
 
     <h3><span class="step-dot"></span>Cấu hình lưới tối ưu được chọn</h3>
     <div class="table-wrap">
@@ -1128,12 +1133,7 @@ strides = np.<span class="fn">cumprod</span>([<span class="nu">1</span>, *grid.b
 
 <span class="kw">def</span> <span class="fn">discretize_batch</span>(states):
     idx = np.<span class="fn">clip</span>(np.<span class="fn">floor</span>((states - low) / bin_width), <span class="nu">0</span>, bins - <span class="nu">1</span>).<span class="fn">astype</span>(np.int64)
-    <span class="kw">return</span> idx @ strides
-
-<span class="kw">def</span> <span class="fn">qerr_per_dim</span>(states):
-    idx = np.<span class="fn">clip</span>(np.<span class="fn">floor</span>((states - low) / bin_width), <span class="nu">0</span>, bins - <span class="nu">1</span>)
-    centers = low + (idx + <span class="nu">0.5</span>) * bin_width
-    <span class="kw">return</span> np.<span class="fn">mean</span>(np.<span class="fn">abs</span>(states - centers) / span, axis=<span class="nu">0</span>) * <span class="nu">100.0</span></pre>
+    <span class="kw">return</span> idx @ strides</pre>
     </div>
   </section>
 
@@ -1145,11 +1145,16 @@ strides = np.<span class="fn">cumprod</span>([<span class="nu">1</span>, *grid.b
     <p>
       Giai đoạn này dựng mô hình MDP dạng bảng từ tập 200,000 transition rời rạc bằng phương pháp hợp lý cực đại (MLE). Với mỗi cặp <code>(s, a)</code> có số lần quan sát <code>N(s, a) &gt; 0</code>:
     </p>
-    <div class="formula-box">P(s' | s, a)          = N(s, a, s') / N(s, a)
-P_continue(s' | s, a) = N_cont(s, a, s') / N(s, a)   (chỉ đếm các bước terminated = False)
-R(s, a)               = (1 / N(s, a)) * sum(r | s, a)</div>
+    <figure class="ai-figure">
+      <img src="../images/M04_mle.png" alt="Minh họa 3 công thức ước lượng MLE cho P, P_continue và R" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <div class="ai-placeholder">
+        Không tìm thấy ảnh công thức MLE tại:<br>
+        <code>images/M04_mle.png</code>
+      </div>
+      <figcaption class="caption">Ba công thức ước lượng MLE cho ma trận xác suất chuyển P, ma trận tiếp tục P_continue và phần thưởng kỳ vọng R trên các cặp (s, a) đã quan sát.</figcaption>
+    </figure>
     <p>
-      Tách riêng ma trận <code>P_continue</code> giúp ngắt phần thưởng chiết khấu tương lai đúng tại các bước <code>terminated = True</code> (đổ thanh hoặc chạm đích) dù trạng thái kế tiếp có thể bị cắt biên vào trùng ô với trạng thái còn sống, đồng thời vẫn giữ bootstrap cho bước hết giờ <code>truncated = True</code>. Cả hai cấu hình tối ưu đều có kích thước bảng gọn (<code>2.56 MB</code> với CartPole 400 states và <code>24.39 MB</code> với MountainCar 1,008 states) nên lưu trực tiếp bằng mảng NumPy đặc 3 chiều <code>(S, A, S)</code>.
+      Tách riêng ma trận <code>P_continue</code> giúp ngắt giá trị chiết khấu tương lai đúng tại các bước <code>terminated = True</code> (đổ thanh hoặc chạm đích), kể cả khi trạng thái kế tiếp sau khi rời rạc hóa rơi vào cùng ô với một trạng thái còn sống. Các bước hết giờ (<code>truncated = True</code>) vẫn được bootstrap. Cả hai cấu hình tối ưu đều có bảng gọn (<code>2.56 MB</code> với CartPole 400 states và <code>24.39 MB</code> với MountainCar 1,008 states), nên được lưu trực tiếp bằng mảng NumPy đặc 3 chiều <code>(S, A, S)</code>.
     </p>
 
     <h3><span class="step-dot"></span>Trực quan cách làm và thống kê Estimated MDP (seed = 42)</h3>
@@ -1247,23 +1252,24 @@ R(s, a)               = (1 / N(s, a)) * sum(r | s, a)</div>
     <div class="code-wrap">
       <pre><span class="kw">import</span> numpy <span class="kw">as</span> np
 
-<span class="cm"># Đếm vector hóa và điền trực tiếp vào mảng đặc P, P_continue dạng (S, A, S)</span>
-sa_flat = s_arr * A + a_arr
-visits = np.<span class="fn">bincount</span>(sa_flat, minlength=S * A).<span class="fn">reshape</span>(S, A)
-reward_sums = np.<span class="fn">bincount</span>(sa_flat, weights=r_arr, minlength=S * A).<span class="fn">reshape</span>(S, A)
+<span class="cm"># Đếm trực tiếp từng transition vào mảng đặc (S, A, S) theo công thức MLE</span>
+visits = np.<span class="fn">zeros</span>((S, A), dtype=np.int64)
+reward_sums = np.<span class="fn">zeros</span>((S, A), dtype=np.float64)
+edges = np.<span class="fn">zeros</span>((S, A, S), dtype=np.float64)
+continued = np.<span class="fn">zeros</span>((S, A, S), dtype=np.float64)
+
+<span class="kw">for</span> t <span class="kw">in</span> transitions:
+    s, a, ns = t.state, t.action, t.next_state
+    visits[s, a] += <span class="nu">1</span>
+    reward_sums[s, a] += t.reward
+    edges[s, a, ns] += <span class="nu">1.0</span>
+    <span class="kw">if not</span> t.terminated:
+        continued[s, a, ns] += <span class="nu">1.0</span>
+
 R = np.<span class="fn">divide</span>(reward_sums, visits, out=np.<span class="fn">zeros</span>((S, A)), where=visits &gt; <span class="nu">0</span>)
-
-keys = sa_flat * S + ns_arr
-uniq_keys, inv = np.<span class="fn">unique</span>(keys, return_inverse=<span class="kw">True</span>)
-edge_counts = np.<span class="fn">bincount</span>(inv)
-cont_counts = np.<span class="fn">bincount</span>(inv, weights=(~term_arr).<span class="fn">astype</span>(<span class="fn">float</span>))
-
-edge_ns, edge_a, edge_s = uniq_keys % S, (uniq_keys // S) % A, (uniq_keys // S) // A
-denom = visits[edge_s, edge_a]
-P = np.<span class="fn">zeros</span>((S, A, S))
-P_continue = np.<span class="fn">zeros</span>((S, A, S))
-P[edge_s, edge_a, edge_ns] = edge_counts / denom
-P_continue[edge_s, edge_a, edge_ns] = cont_counts / denom</pre>
+denom = visits[:, :, <span class="kw">None</span>].<span class="fn">astype</span>(np.float64)
+P = np.<span class="fn">divide</span>(edges, denom, out=np.<span class="fn">zeros</span>((S, A, S)), where=denom &gt; <span class="nu">0</span>)
+P_continue = np.<span class="fn">divide</span>(continued, denom, out=np.<span class="fn">zeros</span>((S, A, S)), where=denom &gt; <span class="nu">0</span>)</pre>
     </div>
   </section>
 
@@ -1689,24 +1695,33 @@ success_rate = <span class="fn">float</span>(np.<span class="fn">mean</span>(suc
 
     <h3><span class="step-dot"></span>Tổng kết theo 4 mục tiêu đề ra</h3>
     <ul class="clean">
-      <li>Mục tiêu 1 (Mô hình Agent, Environment và phân tích bài toán): đã làm rõ vòng lặp tương tác cùng bảng phân tích đầy đủ 4 thành phần State, Action, Reward và Episode của <code>CartPole-v1</code> và <code>MountainCar-v0</code>, đặc biệt là biên vô hạn ở hai chiều vận tốc CartPole và sự khác nhau giữa cờ <code>terminated</code> với <code>truncated</code>.</li>
-      <li>Mục tiêu 2 (Làm việc với Gymnasium và Random Agent): đã triển khai tương tác chuẩn trên Gymnasium, đo baseline 100 episodes (<code>CartPole-v1</code>: 25.22 ± 14.19, 0%; <code>MountainCar-v0</code>: -200.00 ± 0.00, 0%, <code>±</code> theo 100 episodes), và dùng cơ chế <code>action_repeat = 20</code> để tạo 132 mẫu chạm đích trên MountainCar.</li>
-      <li>Mục tiêu 3 (Mô hình hóa bài toán thành MDP): đã rời rạc hóa không gian liên tục trên lưới tối ưu (<code>E</code> 400 states cho CartPole; <code>Mịn</code> 1,008 states cho MountainCar) và ước lượng ma trận đặc <code>P, R, P_continue</code> bằng MLE (2.56 MB và 24.39 MB RAM).</li>
-      <li>Mục tiêu 4 (Áp dụng Dynamic Programming trên MDP rời rạc): trên đánh giá cuối 100 paired seeds (<code>42..141</code>), Value Iteration và Policy Iteration cùng đạt 307.30 ± 78.26 (tăng 12.2 lần so với Random) trên CartPole và -125.02 ± 28.64 với 100.0% lượt chạm đích (tăng từ 0%) trên MountainCar.</li>
+      <li>Mục tiêu 1 (mô hình Agent, Environment và phân tích bài toán): đã làm rõ vòng lặp tương tác và lập bảng phân tích đủ 4 thành phần State, Action, Reward, Episode của <code>CartPole-v1</code> và <code>MountainCar-v0</code>, trong đó có biên vô hạn ở hai chiều vận tốc của CartPole và sự khác nhau giữa cờ <code>terminated</code> và <code>truncated</code>.</li>
+      <li>Mục tiêu 2 (làm việc với Gymnasium và Random Agent): đã triển khai tương tác chuẩn trên Gymnasium và đo baseline trên 100 episodes (<code>CartPole-v1</code>: 25.22 ± 14.19, 0%; <code>MountainCar-v0</code>: -200.00 ± 0.00, 0%). Cơ chế <code>action_repeat = 20</code> tạo được 132 mẫu chạm đích trên MountainCar.</li>
+      <li>Mục tiêu 3 (mô hình hóa bài toán thành MDP): đã rời rạc hóa không gian liên tục trên lưới được chọn (<code>E</code> với 400 states cho CartPole, <code>Mịn</code> với 1,008 states cho MountainCar) và ước lượng các ma trận đặc <code>P, R, P_continue</code> bằng MLE (2.56 MB và 24.39 MB RAM).</li>
+      <li>Mục tiêu 4 (áp dụng Dynamic Programming trên MDP rời rạc): trong đánh giá cuối trên 100 paired seeds (<code>42..141</code>), Value Iteration và Policy Iteration cho cùng kết quả. Trên CartPole đạt 307.30 ± 78.26, gấp khoảng 12.2 lần Random. Trên MountainCar đạt -125.02 ± 28.64, tỷ lệ chạm đích tăng từ 0% lên 100.0%.</li>
     </ul>
 
     <h3><span class="step-dot"></span>Giới hạn kỹ thuật</h3>
     <ul class="clean">
-      <li>Lời nguyền số chiều của lưới rời rạc: với bài toán 4 chiều như CartPole, chia thêm bin theo vị trí xe <code>x</code> để chống trôi xe làm số trạng thái tăng nhanh theo tích các chiều, khiến mẫu bị loãng và giảm độ chính xác ước lượng MLE.</li>
-      <li>Phụ thuộc vào phân phối thu mẫu ngoại tuyến (offline): Random Agent không có định hướng khám phá nên cần chọn tham số <code>action_repeat</code> phù hợp mới đưa được xe tới vùng đích trên bài toán phần thưởng thưa như MountainCar.</li>
-      <li>So sánh thời gian chạy giữa PI và VI trong báo cáo chỉ phản ánh cài đặt iterative policy evaluation với <code>theta = 1e-6</code>; chưa thử nghiệm giải trực tiếp hệ tuyến tính hay Modified Policy Iteration.</li>
+      <li>Lời nguyền số chiều của lưới rời rạc: với bài toán 4 chiều như CartPole, nếu chia thêm bin theo vị trí xe <code>x</code> để chống trôi xe thì số trạng thái tăng nhanh theo tích các chiều. Mẫu bị loãng và ước lượng MLE kém chính xác hơn.</li>
+      <li>Phụ thuộc vào phân phối thu mẫu ngoại tuyến (offline): Random Agent không khám phá có định hướng, nên với bài toán phần thưởng thưa như MountainCar cần chọn <code>action_repeat</code> phù hợp mới đưa được xe tới đích.</li>
+      <li>So sánh thời gian chạy giữa PI và VI trong báo cáo chỉ phản ánh cài đặt iterative policy evaluation với <code>theta = 1e-6</code>. Chưa thử giải trực tiếp hệ tuyến tính hay Modified Policy Iteration.</li>
     </ul>
 
     <h3><span class="step-dot"></span>Hướng phát triển tiếp theo</h3>
     <ul class="clean">
-      <li>Nhóm phương pháp Model-free dạng bảng (Q-Learning, SARSA trên lưới rời rạc): học trực tiếp hàm giá trị hành động <code>Q(s, a)</code> từ tương tác mà không cần lưu hay ước lượng ma trận chuyển trạng thái <code>P</code>, nhưng vẫn chịu giới hạn rời rạc hóa trạng thái.</li>
-      <li>Nhóm phương pháp xấp xỉ hàm (Function Approximation): sử dụng Tile Coding kết hợp TD/SARSA tuyến tính, Deep Q-Network (DQN) hoặc các thuật toán Policy Gradient (PPO, Actor-Critic) để làm việc trực tiếp trên vector trạng thái liên tục nhiều chiều, xử lý đồng thời vị trí xe và góc thanh trên CartPole mà không bị bùng nổ số trạng thái.</li>
+      <li>Phương pháp model-free dạng bảng (Q-Learning, SARSA trên lưới rời rạc): học trực tiếp <code>Q(s, a)</code> từ tương tác mà không cần lưu hay ước lượng ma trận chuyển trạng thái <code>P</code>, nhưng vẫn chịu giới hạn của việc rời rạc hóa.</li>
+      <li>Phương pháp xấp xỉ hàm: dùng Tile Coding kết hợp TD/SARSA tuyến tính, Deep Q-Network (DQN) hoặc các thuật toán Policy Gradient (PPO, Actor-Critic) để làm việc trực tiếp trên trạng thái liên tục nhiều chiều và xử lý đồng thời vị trí xe, góc thanh trên CartPole mà không cần bảng trạng thái rời rạc. Riêng Tile Coding vẫn phải chia ô, số đặc trưng có thể tăng nhanh theo số chiều.</li>
     </ul>
+
+    <figure class="ai-figure">
+      <img src="../images/conclusion.png" alt="Lộ trình phát triển từ Model-based Tabular DP sang Model-free và Function Approximation" onerror="this.style.display='none';this.nextElementSibling.style.display='block';">
+      <div class="ai-placeholder">
+        Không tìm thấy ảnh kết luận tại:<br>
+        <code>images/conclusion.png</code>
+      </div>
+      <figcaption class="caption">Lộ trình mở rộng từ Dynamic Programming dạng bảng hiện tại sang Model-free (Q-Learning, SARSA) và xấp xỉ hàm cho không gian liên tục (Tile Coding, DQN, PPO).</figcaption>
+    </figure>
   </section>
 
   <div class="tab-pager" id="tabPager">
